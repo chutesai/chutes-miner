@@ -178,6 +178,17 @@ def scan_uuid_cache_dir():
     return SimpleNamespace(size_on_disk=size_on_disk, repos=all_repos)
 
 
+def prepare_chute_dir():
+    """Create the starting chute's cache directory (named by CLEANUP_EXCLUDE) when absent."""
+    chute_id = os.getenv("CLEANUP_EXCLUDE")
+    if not chute_id or Path(chute_id).name != chute_id:
+        return
+    path = Path(os.getenv("HF_HOME", "/cache")) / chute_id
+    if not path.exists():
+        path.mkdir()
+        path.chmod(0o2770)
+
+
 def clean_old_cache(max_age_days=5, max_size_gb=100):
     # Clean HuggingFace cache
     cache_info = scan_uuid_cache_dir()
@@ -225,6 +236,8 @@ def clean_old_cache(max_age_days=5, max_size_gb=100):
 
 
 if __name__ == "__main__":
+    # Not inside the try below: a chute cannot start without its cache directory.
+    prepare_chute_dir()
     try:
         wait_for_gpu_idle(timeout_seconds=180)  # 3 min, matches chute shutdown grace
         clean_old_cache(

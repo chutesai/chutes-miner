@@ -71,6 +71,17 @@ def build_chute_job(
         and settings.mtls_registry_min_version
         and semcomp(vm_version, settings.mtls_registry_min_version) >= 0
     )
+    # cache-init settings by VM version. From 1.6.0 the cache cleaner creates the chute's
+    # cache directory itself; before that the kubelet creates it, and the cache cleaner stays
+    # at the last version that supports that.
+    if vm_version and semcomp(vm_version, "1.6.0") >= 0:
+        cache_init_image = "parachutes/cache-cleaner:latest"
+        cache_init_uid = 1000
+        cache_dir_type = None
+    else:
+        cache_init_image = "parachutes/cache-cleaner:0.2.1"
+        cache_init_uid = 0
+        cache_dir_type = "DirectoryOrCreate"
     registry_ref = (
         "registry.chutes.ai"
         if use_direct_registry
@@ -217,7 +228,7 @@ def build_chute_job(
                             name="cache",
                             host_path=V1HostPathVolumeSource(
                                 path=f"/var/snap/cache/{chute.chute_id}",
-                                type="DirectoryOrCreate",
+                                type=cache_dir_type,
                             ),
                         ),
                         V1Volume(
@@ -239,7 +250,7 @@ def build_chute_job(
                     init_containers=[
                         V1Container(
                             name="cache-init",
-                            image="parachutes/cache-cleaner:latest",
+                            image=cache_init_image,
                             image_pull_policy="Always",
                             env=[
                                 V1EnvVar(
@@ -275,8 +286,8 @@ def build_chute_job(
                                 V1VolumeMount(name="raw-cache", mount_path="/cache"),
                             ],
                             security_context=V1SecurityContext(
-                                run_as_user=0,
-                                run_as_group=0,
+                                run_as_user=cache_init_uid,
+                                run_as_group=cache_init_uid,
                             ),
                         ),
                     ],

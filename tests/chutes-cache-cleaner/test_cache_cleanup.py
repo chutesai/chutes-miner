@@ -138,3 +138,43 @@ def test_only_chute_directories_are_scanned(tmp_path, monkeypatch):
     cache_cleanup.scan_uuid_cache_dir()
 
     assert scanned == [tmp_path / OTHER_CHUTE / "hub"]
+
+
+def test_starting_chutes_directory_is_created_when_absent(tmp_path, monkeypatch):
+    monkeypatch.setenv("HF_HOME", str(tmp_path))
+    monkeypatch.setenv("CLEANUP_EXCLUDE", STARTING_CHUTE)
+
+    cache_cleanup.prepare_chute_dir()
+
+    created = tmp_path / STARTING_CHUTE
+    assert created.is_dir()
+    assert created.stat().st_mode & 0o7777 == 0o2770
+
+
+def test_existing_chute_directory_is_left_as_it_is(tmp_path, monkeypatch):
+    monkeypatch.setenv("HF_HOME", str(tmp_path))
+    monkeypatch.setenv("CLEANUP_EXCLUDE", STARTING_CHUTE)
+    existing = tmp_path / STARTING_CHUTE
+    existing.mkdir()
+    existing.chmod(0o755)
+    (existing / "weights.bin").write_bytes(b"x")
+
+    cache_cleanup.prepare_chute_dir()
+
+    assert existing.stat().st_mode & 0o7777 == 0o755
+    assert (existing / "weights.bin").read_bytes() == b"x"
+
+
+@pytest.mark.parametrize("value", [None, "", "a/b", "../outside", "/absolute", ".."])
+def test_no_directory_is_created_without_a_plain_chute_id(tmp_path, monkeypatch, value):
+    monkeypatch.setenv("HF_HOME", str(tmp_path / "cache"))
+    (tmp_path / "cache").mkdir()
+    if value is None:
+        monkeypatch.delenv("CLEANUP_EXCLUDE", raising=False)
+    else:
+        monkeypatch.setenv("CLEANUP_EXCLUDE", value)
+
+    cache_cleanup.prepare_chute_dir()
+
+    assert list((tmp_path / "cache").iterdir()) == []
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["cache"]
