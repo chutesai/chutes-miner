@@ -2,9 +2,6 @@ import pytest
 
 from fixtures.bootstrap_fixtures import *  # noqa
 
-# Import the real exception AFTER the star import above: bootstrap_fixtures defines its own
-# stub GraValBootstrapFailure, and `import *` would otherwise shadow the production class,
-# breaking the pytest.raises match below.
 from chutes_miner.api.exceptions import GraValBootstrapFailure  # noqa: E402
 from chutes_miner.api.server.verification import (  # noqa: E402
     TEEVerificationStrategy,

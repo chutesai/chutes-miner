@@ -30,10 +30,8 @@ class MockDependencies:
 
 class MockStrategyDependencies:
     """Constants for all mocked dependencies in verification strategy"""
-    K8S_OPERATOR = 'K8sOperator'
     GET_SESSION = 'get_session'
     SELECT = 'select'
-    UPDATE = 'update'
     VALIDATOR_BY_HOTKEY = 'validator_by_hotkey'
     SIGN_REQUEST = 'sign_request'
     SETTINGS = 'settings'
@@ -80,11 +78,6 @@ class MockValidator:
     def __init__(self, hotkey="test_hotkey", api="http://test-api.com"):
         self.hotkey = hotkey
         self.api = api
-
-
-class GraValBootstrapFailure(Exception):
-    """Mock exception for testing"""
-    pass
 
 
 async def collect_sse_messages(async_gen: AsyncGenerator) -> list:
@@ -192,18 +185,15 @@ def mock_settings(mock_validator):
     _mock_settings = Mock(spec=Settings)
     _mock_settings.validators = [mock_validator]
     _mock_settings.nvidia_runtime = "nvidia"
-    _mock_settings.graval_bootstrap_image = "graval:latest"
     _mock_settings.miner_ss58 = "abcd1234"
-    _mock_settings.graval_bootstrap_timeout = 5
 
     return _mock_settings
 
 @pytest.fixture
-def mock_k8s_operator(mock_graval_service, mock_pod):
+def mock_k8s_operator(mock_pod):
     _mock_operator = Mock(spec=K8sOperator)
     _mock_operator.return_value = _mock_operator
     _mock_operator.get_jobs.return_value = V1JobList(items=[])
-    _mock_operator.deploy_graval.return_value = (Mock(), mock_graval_service)
     _mock_operator.watch_pods.side_effect = [
         [WatchEvent(type=WatchEventType.MODIFIED, object=mock_pod)]
     ]
@@ -287,10 +277,8 @@ def mock_dependencies(
             MockDependencies.SSE_MESSAGE: mock_sse_message,
         },
         "chutes_miner.api.server.verification": {
-            MockStrategyDependencies.K8S_OPERATOR: mock_k8s_operator,
             MockStrategyDependencies.GET_SESSION: mock_get_db_session,
             MockStrategyDependencies.SELECT: mock_select,
-            MockStrategyDependencies.UPDATE: mock_update,
             MockStrategyDependencies.VALIDATOR_BY_HOTKEY: mock_validator_by_hotkey,
             MockStrategyDependencies.SIGN_REQUEST: mock_sign_request,
             MockStrategyDependencies.SETTINGS: mock_settings,
@@ -316,24 +304,6 @@ def mock_dependencies(
         # Stop all patches
         for patcher in patches:
             patcher.stop()
-
-@pytest.fixture(autouse=True)
-def mock_check_verification_task_status():
-
-    _mock = AsyncMock()
-    with patch("chutes_miner.api.server.verification.GravalVerificationStrategy._check_verification_task_status", _mock):
-        # patch("chutes_miner.api.server.verification.TEEVerificationStrategy._check_verification_task_status", _mock):
-        _mock.return_value = True
-        yield _mock
-
-@pytest.fixture
-def mock_graval_service():
-    mock_graval_svc = Mock()
-    mock_port = Mock()
-    mock_port.node_port = 8080
-    mock_graval_svc.spec.ports = [mock_port]
-
-    return mock_graval_svc
 
 # @pytest.fixture(autouse=True)
 # def mock_check_attestation_service():
