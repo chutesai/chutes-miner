@@ -35,7 +35,11 @@ from chutes_miner.api.exceptions import (
     VerificationFailure,
 )
 
-# Namespace for server IDs derived from the miner hotkey and the server name.
+# Server IDs are a hash of the miner hotkey and the server name, written as a UUID (uuid5).
+# The UUID form is kept only so they have the same shape as the IDs of servers added earlier,
+# which are Kubernetes node UIDs. This namespace is the fixed input uuid5 requires; it has no
+# other meaning. The validator API derives the same ID, so it must hold the same value and
+# must never change.
 SERVER_ID_NAMESPACE = uuid.UUID("36c3a0b3-5b7c-458b-91d4-879a34755b62")
 
 
