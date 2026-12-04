@@ -7,21 +7,23 @@ import base64
 import json
 import time
 import math
-import aiohttp
 import traceback
 import uuid
 from chutes_common.monitoring.client import (
     start_server_monitoring as _start_server_monitoring_common,
 )
 from chutes_common.redis import MonitoringRedisClient
-from chutes_miner.api.k8s.config import KubeConfig, MultiClusterKubeConfig
+from chutes_miner.api.k8s.config import (
+    KubeConfig,
+    MultiClusterKubeConfig,
+    fetch_kubeconfig_from_agent,
+)
 from chutes_miner.api.server.verification import VerificationStrategy
 from loguru import logger
 from kubernetes.client import V1Node
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from typing import Dict, Iterable, List, Optional, Tuple
-from chutes_common.auth import sign_request
 from chutes_miner.api.config import k8s_core_client, settings
 from chutes_miner.api.k8s.operator import K8sOperator
 from chutes_miner.api.util import sse_message
@@ -32,7 +34,6 @@ from chutes_miner.api.exceptions import (
     DuplicateServer,
     VerificationFailure,
 )
-import yaml
 
 # Namespace for server IDs derived from the miner hotkey and the server name.
 SERVER_ID_NAMESPACE = uuid.UUID("36c3a0b3-5b7c-458b-91d4-879a34755b62")
@@ -113,21 +114,11 @@ async def populate_control_node_kubeconfig(merged_kubeconfig):
         print(f"Warning: Could not add control node kubeconfig: {e}")
 
 
-async def get_server_kubeconfig(agent_url: str):
-    async with aiohttp.ClientSession() as session:
-        headers, _ = sign_request(purpose="registration", management=True)
-        async with session.get(
-            f"{agent_url}/config/kubeconfig",
-            headers=headers,
-        ) as response:
-            if response.status != 200:
-                raise RuntimeError(f"Failed to retrieve kubeconfig from {agent_url}.")
-
-            try:
-                data = await response.json()
-                return KubeConfig.from_dict(yaml.safe_load(data["kubeconfig"]))
-            except Exception as err:
-                raise RuntimeError(f"Failed to retrieve kubeconfig from {agent_url}:\n{err}")
+async def get_server_kubeconfig(agent_url: str) -> KubeConfig:
+    try:
+        return await asyncio.to_thread(fetch_kubeconfig_from_agent, agent_url)
+    except Exception as err:
+        raise RuntimeError(f"Failed to retrieve kubeconfig from {agent_url}:\n{err}")
 
 
 async def start_server_monitoring(agent_url: str):

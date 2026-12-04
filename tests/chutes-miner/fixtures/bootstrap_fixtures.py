@@ -19,7 +19,6 @@ class MockDependencies:
     SERVER = 'Server'
     GPU = 'GPU'
     UPDATE = 'update'
-    SIGN_REQUEST = 'sign_request'
     STOP_SERVER_MONITORING = 'stop_server_monitoring'
     START_SERVER_MONITORING = 'start_server_monitoring'
     MULTI_CLUSTER_KUBE_CONFIG = 'MultiClusterKubeConfig'
@@ -267,7 +266,6 @@ def mock_dependencies(
             MockDependencies.SERVER: mock_server,
             MockDependencies.GPU: mock_gpu,
             MockDependencies.UPDATE: mock_update,
-            MockDependencies.SIGN_REQUEST: mock_sign_request,
             MockDependencies.STOP_SERVER_MONITORING: mock_stop_server_monitoring,
             MockDependencies.START_SERVER_MONITORING: mock_start_server_monitoring,
             MockDependencies.MULTI_CLUSTER_KUBE_CONFIG: mock_multicluster_kubeconfig,
