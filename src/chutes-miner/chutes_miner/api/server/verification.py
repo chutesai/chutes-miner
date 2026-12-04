@@ -507,13 +507,13 @@ class GravalVerificationStrategy(VerificationStrategy):
                 f"validators produced differing seeds {seed} vs {validator_nodes[0]['seed']}"
             )
         await self.emit_message(
-            f"successfully advertised node {self.node.metadata.uid} to validator {validator.hotkey}, received seed: {seed}"
+            f"successfully advertised node {self.node.metadata.name} to validator {validator.hotkey}, received seed: {seed}"
         )
 
         async with get_session() as session:
             await session.execute(
                 update(Server)
-                .where(Server.server_id == self.node.metadata.uid)
+                .where(Server.server_id == self.server.server_id)
                 .values({"seed": seed})
             )
             await session.commit()
@@ -622,15 +622,14 @@ class GravalVerificationStrategy(VerificationStrategy):
         await K8sOperator().cleanup_graval(node_object)
 
         if delete_node:
-            node_uid = node_object.metadata.uid
             node_name = node_object.metadata.name
-            logger.info(f"Purging failed server: {node_name=} {node_uid=}")
+            logger.info(f"Purging failed server: {node_name=} {self.server.server_id=}")
             validator = self.validator
             server_id = None
 
             async with get_session() as session:
                 server = (
-                    (await session.execute(select(Server).where(Server.server_id == node_uid)))
+                    (await session.execute(select(Server).where(Server.server_id == self.server.server_id)))
                     .unique()
                     .scalar_one_or_none()
                 )
@@ -836,16 +835,13 @@ class TEEVerificationStrategy(VerificationStrategy):
         - Graval: Remove graval job/service
         - TEE: Cleanup TEE-specific resources if needed
         """
-        node_object = self.node
-
         if delete_node:
-            node_uid = node_object.metadata.uid
-            logger.info(f"Purging failed server: {self.server.name=} {node_uid=}")
+            logger.info(f"Purging failed server: {self.server.name=} {self.server.server_id=}")
             validator = self.validator
             async with get_session() as session:
                 server_id = None
                 server = (
-                    (await session.execute(select(Server).where(Server.server_id == node_uid)))
+                    (await session.execute(select(Server).where(Server.server_id == self.server.server_id)))
                     .unique()
                     .scalar_one_or_none()
                 )

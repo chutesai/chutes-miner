@@ -761,7 +761,6 @@ class K8sOperator(abc.ABC):
         node_info = {
             "name": node.metadata.name,
             "validator": node.metadata.labels.get("chutes/validator"),
-            "server_id": node.metadata.uid,
             "status": node.status.phase,
             "ip_address": node.metadata.labels.get("chutes/external-ip"),
             "cpu_per_gpu": cpus_per_gpu,
@@ -1287,7 +1286,7 @@ class K8sOperator(abc.ABC):
             async with get_session() as session:
                 result = await session.execute(
                     update(Server)
-                    .where(Server.server_id == node.metadata.uid)
+                    .where(Server.name == node.metadata.name)
                     .values(verification_port=created_service.spec.ports[0].node_port)
                     .returning(Server.verification_port)
                 )

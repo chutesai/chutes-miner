@@ -8,7 +8,11 @@ import aiohttp
 import asyncio
 import hashlib
 from chutes_miner.api.k8s.operator import K8sOperator
-from chutes_miner.api.server.util import clear_server_cache, stop_server_monitoring
+from chutes_miner.api.server.util import (
+    clear_server_cache,
+    servers_without_node,
+    stop_server_monitoring,
+)
 import orjson as json
 import traceback
 import semver
@@ -2288,21 +2292,18 @@ class Gepetto:
 
             # Check Kubernetes nodes
             nodes = await k8s.get_kubernetes_nodes()
-            node_ids = {node["server_id"] for node in nodes}
-            all_server_ids = set()
-
-            servers = (await session.execute(select(Server))).unique().scalars()
-            for server in servers:
-                if server.server_id not in node_ids:
-                    logger.warning(f"Server {server.server_id} no longer in kubernetes node list!")
-                    tasks.append(
-                        asyncio.create_task(self.server_deleted({"server_id": server.server_id}))
-                    )
-                all_server_ids.add(server.server_id)
+            servers = list((await session.execute(select(Server))).unique().scalars())
+            for server in servers_without_node(servers, nodes):
+                logger.warning(
+                    f"Server {server.name} ({server.server_id}) no longer in kubernetes node list!"
+                )
+                tasks.append(
+                    asyncio.create_task(self.server_deleted({"server_id": server.server_id}))
+                )
 
             # XXX We won't do the opposite (remove k8s nodes that aren't tracked) because they could be in provisioning status.
-            for node_id in node_ids - all_server_ids:
-                logger.warning(f"Server/node {node_id} not tracked in inventory, ignoring...")
+            for node_name in {node["name"] for node in nodes} - {server.name for server in servers}:
+                logger.warning(f"Server/node {node_name} not tracked in inventory, ignoring...")
 
             await asyncio.gather(*tasks)
 
