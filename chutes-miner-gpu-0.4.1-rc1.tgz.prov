@@ -1,0 +1,35 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+apiVersion: v2
+appVersion: 0.1.0
+description: Helm chart for chutes.ai GPU nodes
+kubeVersion: '>=1.19.0-0'
+maintainers:
+- - email: jon@chutes.ai
+  name: Jon Durbin
+- - email: kyle@chutes.ai
+  name: Kyle Widmann
+name: chutes-miner-gpu
+type: application
+version: 0.4.1-rc1
+
+...
+files:
+  chutes-miner-gpu-0.4.1-rc1.tgz: sha256:fa002b2bf21fcc29026856f92cb781f24177b0a2eed4c8aae4261c375b2a4637
+-----BEGIN PGP SIGNATURE-----
+
+wsFcBAEBCgAQBQJrFAzeCRBuiQl4UKnNyAAAUzUQAD13Ed4vvgdQJBf8QN7qUkpH
+WSvZpuGRH2V5uBbF69mhd/nAFoy6dTfklYgX6qT3up5J5lOrxTd5p6wgdzxgNm0u
+wFDORWBWftC3QHFyzBUzJXNGkbd9JPzDzoZwWT3TIKdn1u9ZP7oCoA92ymlZApvk
+HKgokKUaY/Pyja/Tq/Nn0S6cKcW3d3oQ6mWlcENwAXn/qK3RqEDTLzqL4qYhiGNA
+3iFQIhO4qwRmCY+m1wC/RpoAz9OdIwrfFOFgarLO/VeeR8GqWnhEsV2ysXsaMhqm
+9UsGEzAImUFPea1SclG5Jyw2V0mdlRBPzJMy0xSROH/F7v781YuH4G9sLwZIWD3P
+r7Hi4zgLzuQpsknocYu3Zjr+s1zHWAe312HvWK8UnUoEIozw7fiOsNksKuN6Hfe6
+bnrU+QZqMcizYZ4qEWLp0pEBlOFYu2e5xwKl37O1Rx81Ftgc6FPSkKPxaFwrOFmX
+BHrjIkcmWY9/fTdVo8kU0Rw9zOUWnPnHgMAgRF84tvU4MMRuY8KZ99ow27wjNWh3
+sL1/YxAhhLTO9Clgw/uC7cRodyPEmmGRYILV8geC2uHF2U9FpfWV0NUyNhvg0qN/
+20PsWb69qLfz9+sAGEsyvvrNoyTNuBiXcAhG8+bkumlMPEwkCLSEHEFDieVEYszH
+8Put3owFb/F0D1KX9Eoe
+=+YO6
+-----END PGP SIGNATURE-----
