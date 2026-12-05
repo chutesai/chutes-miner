@@ -1,6 +1,8 @@
 {{ if .Values.multiCluster }}
 ---
 # The miner and validator users hold the same roles, except miner-secrets (miner only).
+# Chute workloads are in chutes, where no user reads pod logs; the agent, the failed-chute
+# cleanup and the miner credentials are in the release namespace.
 # ClusterRole for read-only access to all resources
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
@@ -59,7 +61,7 @@ rules:
     resources: ["pods", "services", "configmaps"]
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
   - apiGroups: [""]
-    resources: ["pods/log", "pods/status"]
+    resources: ["pods/status"]
     verbs: ["get"]
   - apiGroups: ["apps"]
     resources: ["deployments"]
@@ -91,12 +93,51 @@ subjects:
     apiGroup: rbac.authorization.k8s.io
 
 ---
-# Secret access in chutes namespace, for the miner user only
+# Read and log access to the system workloads in the release namespace
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: miner
+  namespace: {{ .Release.Namespace }}
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/log", "pods/status"]
+    verbs: ["get"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs", "cronjobs"]
+    verbs: ["get", "list", "watch"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: miner
+  namespace: {{ .Release.Namespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: miner
+subjects:
+  - kind: User
+    name: miner
+    apiGroup: rbac.authorization.k8s.io
+  - kind: User
+    name: validator
+    apiGroup: rbac.authorization.k8s.io
+
+---
+# Secret access in the release namespace, for the miner user only
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: miner-secrets
-  namespace: chutes
+  namespace: {{ .Release.Namespace }}
 rules:
   - apiGroups: [""]
     resources: ["secrets"]
@@ -111,7 +152,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: miner-secrets
-  namespace: chutes
+  namespace: {{ .Release.Namespace }}
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role

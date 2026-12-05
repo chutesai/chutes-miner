@@ -9,6 +9,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: chutes
+  namespace: chutes
 rules:
 - apiGroups: [""]
   resources: ["pods", "services"]
@@ -21,10 +22,11 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: chutes
+  namespace: chutes
 subjects:
 - kind: ServiceAccount
   name: chutes
-  namespace: chutes
+  namespace: {{ .Release.Namespace }}
 roleRef:
   kind: Role
   name: chutes

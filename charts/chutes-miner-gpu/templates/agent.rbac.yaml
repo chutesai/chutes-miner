@@ -4,7 +4,9 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: agent
-  namespace: chutes
+  namespace: {{ .Release.Namespace }}
+---
+# The agent runs in the release namespace and watches the chute workloads in chutes.
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
@@ -13,7 +15,7 @@ metadata:
   namespace: chutes
 rules:
 - apiGroups: [""]
-  resources: ["services", "pods", "secrets"]
+  resources: ["services", "pods"]
   verbs: ["get", "list", "watch"]
 - apiGroups: ["apps"]
   resources: ["deployments"]
@@ -30,7 +32,7 @@ metadata:
 subjects:
 - kind: ServiceAccount
   name: agent
-  namespace: chutes
+  namespace: {{ .Release.Namespace }}
 roleRef:
   kind: Role
   name: agent
@@ -52,7 +54,7 @@ metadata:
 subjects:
 - kind: ServiceAccount
   name: agent
-  namespace: chutes
+  namespace: {{ .Release.Namespace }}
 roleRef:
   kind: ClusterRole
   name: agent-cluster
@@ -76,7 +78,7 @@ metadata:
 subjects:
 - kind: ServiceAccount
   name: agent
-  namespace: chutes
+  namespace: {{ .Release.Namespace }}
 roleRef:
   kind: Role
   name: agent-secret-access
