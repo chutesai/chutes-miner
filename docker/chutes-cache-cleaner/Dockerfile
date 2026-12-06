@@ -8,9 +8,8 @@ WORKDIR /app
 COPY ${PROJECT_DIR} ./
 RUN pip install --no-cache-dir .
 
-# Run as root so init can create/chown cache dirs when kubelet creates hostPath as root.
-# Chute init: mkdir then run cleanup. Standalone: just run cleanup (mkdir is harmless).
-ENTRYPOINT ["sh", "-c", "mkdir -p /cache/hub /cache/civitai && chmod -R 777 /cache && exec python -m chutes_cache_cleaner.cache_cleanup"]
+# Chute init: the cleanup module creates the starting chute's cache directory, then cleans up.
+ENTRYPOINT ["python", "-m", "chutes_cache_cleaner.cache_cleanup"]
 
 FROM base AS production
 

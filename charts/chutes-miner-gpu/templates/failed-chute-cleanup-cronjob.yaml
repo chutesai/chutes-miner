@@ -43,6 +43,9 @@ spec:
           - name: cleanup
             image: {{ .Values.failedChuteCleanup.image }}
             imagePullPolicy: {{ .Values.failedChuteCleanup.imagePullPolicy | default "Always" }}
+            env:
+            - name: NAMESPACE
+              value: chutes
             resources:
               requests:
                 cpu: "250m"

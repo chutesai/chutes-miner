@@ -7,20 +7,23 @@ import base64
 import json
 import time
 import math
-import aiohttp
 import traceback
+import uuid
 from chutes_common.monitoring.client import (
     start_server_monitoring as _start_server_monitoring_common,
 )
 from chutes_common.redis import MonitoringRedisClient
-from chutes_miner.api.k8s.config import KubeConfig, MultiClusterKubeConfig
+from chutes_miner.api.k8s.config import (
+    KubeConfig,
+    MultiClusterKubeConfig,
+    fetch_kubeconfig_from_agent,
+)
 from chutes_miner.api.server.verification import VerificationStrategy
 from loguru import logger
 from kubernetes.client import V1Node
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
-from typing import Optional, Tuple, Dict
-from chutes_common.auth import sign_request
+from typing import Dict, Iterable, List, Optional, Tuple
 from chutes_miner.api.config import k8s_core_client, settings
 from chutes_miner.api.k8s.operator import K8sOperator
 from chutes_miner.api.util import sse_message
@@ -31,7 +34,31 @@ from chutes_miner.api.exceptions import (
     DuplicateServer,
     VerificationFailure,
 )
-import yaml
+
+# Server IDs are a hash of the miner hotkey and the server name, written as a UUID (uuid5).
+# The UUID form is kept only so they have the same shape as the IDs of servers added earlier,
+# which are Kubernetes node UIDs. This namespace is the fixed input uuid5 requires; it has no
+# other meaning. The validator API derives the same ID, so it must hold the same value and
+# must never change.
+SERVER_ID_NAMESPACE = uuid.UUID("36c3a0b3-5b7c-458b-91d4-879a34755b62")
+
+
+def derive_server_id(miner_hotkey: str, name: str) -> str:
+    """
+    The ID a server is tracked under: stable for a given miner hotkey and server name, whatever
+    cluster the node is currently part of.
+    """
+    return str(uuid.uuid5(SERVER_ID_NAMESPACE, f"{miner_hotkey}:{name}"))
+
+
+def servers_without_node(servers: Iterable[Server], nodes: Iterable[Dict]) -> List[Server]:
+    """
+    Servers that have no kubernetes node of the same name. A server is matched to its node by
+    name: the node object is new whenever the node's cluster is set up again, while the server's
+    name and ID stay the same.
+    """
+    node_names = {node["name"] for node in nodes}
+    return [server for server in servers if server.name not in node_names]
 
 
 async def populate_control_node_kubeconfig(merged_kubeconfig):
@@ -91,21 +118,11 @@ async def populate_control_node_kubeconfig(merged_kubeconfig):
         print(f"Warning: Could not add control node kubeconfig: {e}")
 
 
-async def get_server_kubeconfig(agent_url: str):
-    async with aiohttp.ClientSession() as session:
-        headers, _ = sign_request(purpose="registration", management=True)
-        async with session.get(
-            f"{agent_url}/config/kubeconfig",
-            headers=headers,
-        ) as response:
-            if response.status != 200:
-                raise RuntimeError(f"Failed to retrieve kubeconfig from {agent_url}.")
-
-            try:
-                data = await response.json()
-                return KubeConfig.from_dict(yaml.safe_load(data["kubeconfig"]))
-            except Exception as err:
-                raise RuntimeError(f"Failed to retrieve kubeconfig from {agent_url}:\n{err}")
+async def get_server_kubeconfig(agent_url: str) -> KubeConfig:
+    try:
+        return await asyncio.to_thread(fetch_kubeconfig_from_agent, agent_url)
+    except Exception as err:
+        raise RuntimeError(f"Failed to retrieve kubeconfig from {agent_url}:\n{err}")
 
 
 async def start_server_monitoring(agent_url: str):
@@ -155,7 +172,7 @@ async def track_server(
 
     # Extract node information from kubernetes meta.
     name = node_object.metadata.name
-    server_id = node_object.metadata.uid
+    server_id = derive_server_id(settings.miner_ss58, name)
     ip_address = node_object.metadata.labels.get("chutes/external-ip")
     is_tee = node_object.metadata.labels.get("chutes/tee", "false").lower() == "true"
 
@@ -195,7 +212,7 @@ async def track_server(
     # Track the server in our inventory.
     async with get_session() as session:
         server = Server(
-            server_id=node_object.metadata.uid,
+            server_id=server_id,
             validator=validator,
             name=name,
             ip_address=ip_address,
@@ -241,7 +258,7 @@ async def bootstrap_server(
             logger.info(f"Stopped monitoring for {server_args.name}")
 
     yield sse_message(
-        f"attempting to add node server_id={node_object.metadata.uid} to inventory...",
+        f"attempting to add node {node_object.metadata.name} to inventory...",
     )
 
     try:
@@ -264,7 +281,7 @@ async def bootstrap_server(
 
         # Great, now it's in our database, but we need to startup resources so the validator can check the GPUs.
         yield sse_message(
-            f"server with server_id={node_object.metadata.uid} now tracked in database, provisioning verification resources...",
+            f"server with server_id={server.server_id} now tracked in database, provisioning verification resources...",
         )
 
         if server_args.agent_api:
@@ -272,7 +289,7 @@ async def bootstrap_server(
             await start_server_monitoring(server_args.agent_api)
 
             yield sse_message(
-                f"Started monitoring server_id={node_object.metadata.uid}...",
+                f"Started monitoring server_id={server.server_id}...",
             )
 
         strategy = await VerificationStrategy.create(node, server_args, server)
@@ -288,7 +305,7 @@ async def bootstrap_server(
         async with get_session() as session:
             await session.execute(
                 update(GPU)
-                .where(GPU.server_id == node_object.metadata.uid)
+                .where(GPU.server_id == server.server_id)
                 .values({"verified": True})
             )
             await session.commit()

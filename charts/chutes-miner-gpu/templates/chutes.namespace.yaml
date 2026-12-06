@@ -1,0 +1,8 @@
+# Chute workloads run in chutes and nothing else does; the agent, the failed-chute cleanup and
+# the miner credentials live in the release namespace.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: chutes
+  annotations:
+    helm.sh/resource-policy: keep

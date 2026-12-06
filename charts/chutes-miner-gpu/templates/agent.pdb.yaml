@@ -3,7 +3,7 @@ apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
   name: agent-pdb
-  namespace: chutes
+  namespace: {{ .Release.Namespace }}
 spec:
   minAvailable: 1
   selector:
