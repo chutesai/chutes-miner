@@ -3,7 +3,7 @@ entries:
   chutes-miner:
   - apiVersion: v2
     appVersion: 0.0.1
-    created: "2026-12-08T18:30:13.740950122Z"
+    created: "2026-12-08T13:30:17.31503544-05:00"
     description: Helm chart for chutes.ai miner
     digest: 0f226a4d2478af5ff078d7ab3c6f8f0c1c361d18b46d706ddc578bcdefc4c93a
     kubeVersion: '>=1.19.0-0'
@@ -19,7 +19,7 @@ entries:
     version: 0.4.0
   - apiVersion: v2
     appVersion: 0.0.1
-    created: "2026-12-08T18:30:13.740335017Z"
+    created: "2026-12-08T13:30:17.314663015-05:00"
     description: Helm chart for chutes.ai miner
     digest: 6ee358bea43c3c8284ba3b1145e15356dd40a9d64b974b2df3126092ea33e868
     kubeVersion: '>=1.19.0-0'
@@ -35,7 +35,7 @@ entries:
     version: 0.3.0
   - apiVersion: v2
     appVersion: 0.0.1
-    created: "2026-12-08T18:30:13.739773011Z"
+    created: "2026-12-08T13:30:17.314287434-05:00"
     description: Helm chart for chutes.ai miner
     digest: a82d2df9cc8e9bfdaf6ef8edbbcbf2cc9c65bc9bed909de474b3bfc80cbe6821
     kubeVersion: '>=1.19.0-0'
@@ -51,7 +51,7 @@ entries:
     version: 0.2.0
   - apiVersion: v2
     appVersion: 0.0.1
-    created: "2026-12-08T18:30:13.739197485Z"
+    created: "2026-12-08T13:30:17.313878118-05:00"
     description: Helm chart for chutes.ai miner
     digest: 857b542b7e13bbd7066ea88b8ebb8bbe65c815bfb8eba9dc55e59477235e48e9
     kubeVersion: '>=1.19.0-0'
@@ -69,7 +69,7 @@ entries:
     version: 0.2.0-k3s-tee
   - apiVersion: v2
     appVersion: 0.0.1
-    created: "2026-12-08T18:30:13.738664173Z"
+    created: "2026-12-08T13:30:17.313141423-05:00"
     description: Helm chart for chutes.ai miner
     digest: c3c20d5ed84c944d53bb68904d8b156ecf2a875903b45a728246988f155eef21
     kubeVersion: '>=1.19.0-0'
@@ -87,7 +87,7 @@ entries:
     version: 0.1.6
   - apiVersion: v2
     appVersion: 0.0.1
-    created: "2026-12-08T18:30:13.738109138Z"
+    created: "2026-12-08T13:30:17.312756033-05:00"
     description: Helm chart for chutes.ai miner
     digest: c8c4365d2415ea37b5dd3bfe14c62f8d8a62a3111f87f5763eb773cbfdcb239b
     kubeVersion: '>=1.19.0-0'
@@ -105,7 +105,7 @@ entries:
     version: 0.1.5
   - apiVersion: v2
     appVersion: 0.0.1
-    created: "2026-12-08T18:30:13.737531539Z"
+    created: "2026-12-08T13:30:17.312405229-05:00"
     description: Helm chart for chutes.ai miner
     digest: f748dc4e94064ade7cc1658cfc1538028a5bbfe0337532a7ac17f38deb8ec785
     kubeVersion: '>=1.19.0-0'
@@ -123,7 +123,7 @@ entries:
     version: 0.1.5-rc0-remove-ansible-kubeconfig
   - apiVersion: v2
     appVersion: 0.0.1
-    created: "2026-12-08T18:30:13.736955893Z"
+    created: "2026-12-08T13:30:17.312027925-05:00"
     description: Helm chart for chutes.ai miner
     digest: 932010853f5a74bd0002df1ff123be5c7260ef4b84d62c06f080b399f39a4778
     kubeVersion: '>=1.19.0-0'
@@ -141,7 +141,7 @@ entries:
     version: 0.1.4
   - apiVersion: v2
     appVersion: 0.0.1
-    created: "2026-12-08T18:30:13.736190912Z"
+    created: "2026-12-08T13:30:17.311684294-05:00"
     description: Helm chart for chutes.ai miner
     digest: 7fa21bad1e03d65d5e2de50655c5af475cb0b327111d5a99d75f4c942f6ba7a0
     kubeVersion: '>=1.19.0-0'
@@ -159,7 +159,7 @@ entries:
     version: 0.1.3
   - apiVersion: v2
     appVersion: 0.0.1
-    created: "2026-12-08T18:30:13.734849238Z"
+    created: "2026-12-08T13:30:17.311335033-05:00"
     description: Helm chart for chutes.ai miner
     digest: cf3d3328514b724e9ae7a261eefaf99aa9d6d7add27392e355872e5b743c9d0e
     kubeVersion: '>=1.19.0-0'
@@ -177,7 +177,7 @@ entries:
     version: 0.1.2
   - apiVersion: v2
     appVersion: 0.0.1
-    created: "2026-12-08T18:30:13.734028994Z"
+    created: "2026-12-08T13:30:17.310985541-05:00"
     description: Helm chart for chutes.ai miner
     digest: 07a86d70eab7df946f8cfd85e6b062c609c3dc83ed801dee60c14d8abbbfa1c9
     kubeVersion: '>=1.19.0-0'
@@ -195,7 +195,7 @@ entries:
     version: 0.1.1
   - apiVersion: v2
     appVersion: 0.0.1
-    created: "2026-12-08T18:30:13.73344115Z"
+    created: "2026-12-08T13:30:17.310583109-05:00"
     description: Helm chart for chutes.ai miner
     digest: 82c975387efa1d9b900aa6c1987484d75c0c2c7467668aca8c946f46ed4bfc9b
     kubeVersion: '>=1.19.0-0'
@@ -213,7 +213,7 @@ entries:
     version: 0.1.0
   - apiVersion: v2
     appVersion: 0.0.1
-    created: "2026-12-08T18:30:13.732872475Z"
+    created: "2026-12-08T13:30:17.309957905-05:00"
     description: Helm chart for chutes.ai miner
     digest: d36daa45f8a82f088dce02c40190a5c65e8cb263b0beb2e75bec2aeef20406db
     kubeVersion: '>=1.19.0-0'
@@ -231,7 +231,7 @@ entries:
     version: 0.1.0-main
   - apiVersion: v2
     appVersion: 0.0.1
-    created: "2026-12-08T18:30:13.732246473Z"
+    created: "2026-12-08T13:30:17.309594637-05:00"
     description: Helm chart for chutes.ai miner
     digest: f7709bc1df105f20f6f29fa42e212d6cf26d1085145b530764f669514b66667c
     kubeVersion: '>=1.19.0-0'
@@ -249,7 +249,7 @@ entries:
     version: 0.1.0-k3s-tee
   - apiVersion: v2
     appVersion: 0.0.1
-    created: "2026-12-08T18:30:13.731628092Z"
+    created: "2026-12-08T13:30:17.309214617-05:00"
     description: Helm chart for chutes.ai miner
     digest: a3696ee5313e7f9cf3d6bf98de184270fb8f96ec42718c51a2f2a7966c453291
     kubeVersion: '>=1.19.0-0'
@@ -268,7 +268,7 @@ entries:
   chutes-miner-gpu:
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.756110705Z"
+    created: "2026-12-08T13:30:17.323017236-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: 8ea4cf84f5983b92972fb3ee3cababa738c971ba1647e3db2430316807c0e2cd
     kubeVersion: '>=1.19.0-0'
@@ -284,7 +284,23 @@ entries:
     version: 0.5.0-rc3-feat-workload-attestation
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.754726427Z"
+    created: "2026-12-08T13:30:17.323185474-05:00"
+    description: Helm chart for chutes.ai GPU nodes
+    digest: 063a40fc430840b056c3beb3f572238724c583d7fd6d4f769a71cc76b819f0a9
+    kubeVersion: '>=1.19.0-0'
+    maintainers:
+    - email: jon@chutes.ai
+      name: Jon Durbin
+    - email: kyle@chutes.ai
+      name: Kyle Widmann
+    name: chutes-miner-gpu
+    type: application
+    urls:
+    - https://chutesai.github.io/chutes-miner/chutes-miner-gpu-0.5.0-rc3.tgz
+    version: 0.5.0-rc3
+  - apiVersion: v2
+    appVersion: 0.1.0
+    created: "2026-12-08T13:30:17.322666271-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: 37c91d581cb12bfb1a2fe2d4939f60078559b2b4ea5a8f20fb3e842a7514c891
     kubeVersion: '>=1.19.0-0'
@@ -300,7 +316,7 @@ entries:
     version: 0.5.0-rc2-feat-workload-attestation
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.755654909Z"
+    created: "2026-12-08T13:30:17.322844829-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: 1816863bef620d627dd369a1e9cfb3b4fe34ff12973320fe601a9ec961146f3e
     kubeVersion: '>=1.19.0-0'
@@ -316,7 +332,7 @@ entries:
     version: 0.5.0-rc2
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.754170431Z"
+    created: "2026-12-08T13:30:17.322493995-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: 7e13494a492517f768698865f50fe0a688e598faffc46785331e41954ebe7887
     kubeVersion: '>=1.19.0-0'
@@ -332,7 +348,7 @@ entries:
     version: 0.5.0-rc1-feat-workload-attestation
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.753355515Z"
+    created: "2026-12-08T13:30:17.322146837-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: 8272d34c6adf58ebd5cc24468574928a0c333be8b980f21dcf24440da1582e63
     kubeVersion: '>=1.19.0-0'
@@ -348,7 +364,7 @@ entries:
     version: 0.4.1-rc1-feat-workload-attestation
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.753633834Z"
+    created: "2026-12-08T13:30:17.322316719-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: fa002b2bf21fcc29026856f92cb781f24177b0a2eed4c8aae4261c375b2a4637
     kubeVersion: '>=1.19.0-0'
@@ -364,7 +380,7 @@ entries:
     version: 0.4.1-rc1
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.753085439Z"
+    created: "2026-12-08T13:30:17.321978338-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: ab04c68de73dcfedcf5a868cd6eafc0b9639db510799072b10195228da3d647d
     kubeVersion: '>=1.19.0-0'
@@ -380,7 +396,7 @@ entries:
     version: 0.4.0
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.752819338Z"
+    created: "2026-12-08T13:30:17.321810611-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: 94d922ed67aafee64368d12665f5a1dcd619ff497e6ce8454eafd8461cbdd891
     kubeVersion: '>=1.19.0-0'
@@ -396,7 +412,7 @@ entries:
     version: 0.3.0
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.752538626Z"
+    created: "2026-12-08T13:30:17.321638905-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: f66597f86ade5af418f41c83b015d311d4b91d3f0a71684551dc33198eb9f42e
     kubeVersion: '>=1.19.0-0'
@@ -412,7 +428,7 @@ entries:
     version: 0.2.7
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.752192515Z"
+    created: "2026-12-08T13:30:17.32140918-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: fec8f516ae6205a80c4dba9479fc10a3a3bc7ebcc265effba72673ee58e9a034
     kubeVersion: '>=1.19.0-0'
@@ -428,7 +444,7 @@ entries:
     version: 0.2.6
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.751837792Z"
+    created: "2026-12-08T13:30:17.321179575-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: 8b669e14f07acdfaef334491fdfdf63d3c90fa63b920eb2014be61ea4939ee1b
     kubeVersion: '>=1.19.0-0'
@@ -444,7 +460,7 @@ entries:
     version: 0.2.5
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.751460845Z"
+    created: "2026-12-08T13:30:17.320936185-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: bd711fc847471fe96bde40f794be9f8982b271afe568fa39aa91b329a4d23ebe
     kubeVersion: '>=1.19.0-0'
@@ -460,7 +476,7 @@ entries:
     version: 0.2.4
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.751118159Z"
+    created: "2026-12-08T13:30:17.320689708-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: ecadf0a9d81b8394cdd76ad53c4fa9f0c23030fe7b1f6196a5998f864160fd9e
     kubeVersion: '>=1.19.0-0'
@@ -476,7 +492,7 @@ entries:
     version: 0.2.3
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.750757797Z"
+    created: "2026-12-08T13:30:17.320402965-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: 660266f8d26f74c226d20bd6fbfc058d05e1926b3986e8320c998a4aac9744e0
     kubeVersion: '>=1.19.0-0'
@@ -492,7 +508,7 @@ entries:
     version: 0.2.2
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.750386679Z"
+    created: "2026-12-08T13:30:17.319880555-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: 3c38a1a848f213817703901d7bdd73fd5fca6f8b252ff2b6a265b58af0172dbe
     kubeVersion: '>=1.19.0-0'
@@ -508,7 +524,7 @@ entries:
     version: 0.2.2-rc3
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.750020808Z"
+    created: "2026-12-08T13:30:17.31965568-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: b5d0aba8d4665c4310736ba2cddad87fa5df2d7525b94039e1272db7ab8534e3
     kubeVersion: '>=1.19.0-0'
@@ -524,7 +540,7 @@ entries:
     version: 0.2.1
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.749646685Z"
+    created: "2026-12-08T13:30:17.319433789-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: 9cb20ba141e2edfa2ad1525715cf28c28a479540b5156b241bb4656cf6d6b39a
     kubeVersion: '>=1.19.0-0'
@@ -540,7 +556,7 @@ entries:
     version: 0.2.0
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.748910242Z"
+    created: "2026-12-08T13:30:17.31921215-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: 2a2106560575718a09575fbf074d31704679a056d70fe57cbbb88ce77bec303f
     kubeVersion: '>=1.19.0-0'
@@ -558,7 +574,7 @@ entries:
     version: 0.2.0-k3s-tee
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.748009076Z"
+    created: "2026-12-08T13:30:17.318966835-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: bf9020d78834dd11f488e548d44ca57b805b22fba7808cb752f82f6abe69e654
     kubeVersion: '>=1.19.0-0'
@@ -576,7 +592,7 @@ entries:
     version: 0.1.7
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.747419419Z"
+    created: "2026-12-08T13:30:17.318715319-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: ebc024a8843ee1ed15a78dc6c57410784a294919e8da237a36abf5d57bb746eb
     kubeVersion: '>=1.19.0-0'
@@ -594,7 +610,7 @@ entries:
     version: 0.1.6
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.747025977Z"
+    created: "2026-12-08T13:30:17.318459955-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: cb03ec7843fc15d9d3cf6de947c8a0dee0f97265ddf9028f5f33f9136b409087
     kubeVersion: '>=1.19.0-0'
@@ -612,7 +628,7 @@ entries:
     version: 0.1.5
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.746586606Z"
+    created: "2026-12-08T13:30:17.318206255-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: 4a76317819582ae7599c63eda8ec7a6942887202faf3ad7eccd47fe6e83ddf76
     kubeVersion: '>=1.19.0-0'
@@ -630,7 +646,7 @@ entries:
     version: 0.1.4
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.746202799Z"
+    created: "2026-12-08T13:30:17.31793968-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: 99e9ee8879a4998c5d91ffa75ccf8c68a5f6119dab68bface7444b7ddff5aacb
     kubeVersion: '>=1.19.0-0'
@@ -648,7 +664,7 @@ entries:
     version: 0.1.3
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.745817389Z"
+    created: "2026-12-08T13:30:17.317665741-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: 563e350082cc1a999500fd24b6e58cd7cc8d10403f7305d83654c49e9c00c8da
     kubeVersion: '>=1.19.0-0'
@@ -666,7 +682,7 @@ entries:
     version: 0.1.2
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.745385309Z"
+    created: "2026-12-08T13:30:17.317403174-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: 1f813db3cfeb32bb30cbf552f7e28fa15c557d73cac06ab421151e36d3576004
     kubeVersion: '>=1.19.0-0'
@@ -684,7 +700,7 @@ entries:
     version: 0.1.2-agent-update
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.744995082Z"
+    created: "2026-12-08T13:30:17.317108386-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: 48fbb3aea08b5a2a0000c3bbda53728ed31f07870fb2f013474d1502e80ce20b
     kubeVersion: '>=1.19.0-0'
@@ -702,7 +718,7 @@ entries:
     version: 0.1.1
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.744575851Z"
+    created: "2026-12-08T13:30:17.316552984-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: 04d2a1e7eb87729125f8d9ffd567c69ac3a4c21e7305a399b0328a93f36f9a94
     kubeVersion: '>=1.19.0-0'
@@ -720,7 +736,7 @@ entries:
     version: 0.1.1-k3s-tee
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.744188769Z"
+    created: "2026-12-08T13:30:17.316302951-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: e138ccd3ba7fa53e65d554fd4b64bbea2a5550d7eddf7c1b5c5b2bab5bdcf829
     kubeVersion: '>=1.19.0-0'
@@ -738,7 +754,7 @@ entries:
     version: 0.1.1-agent-update
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.743802247Z"
+    created: "2026-12-08T13:30:17.31605456-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: f89b098aa1b33a464755492a2ea34df7c80dfead02e02065faf4d653614e51a6
     kubeVersion: '>=1.19.0-0'
@@ -756,7 +772,7 @@ entries:
     version: 0.1.0
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.743373903Z"
+    created: "2026-12-08T13:30:17.315803374-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: 6b55ab97f7691a122909ed2a9c3a663a66233a87db6a912070fa5b9014b13d2d
     kubeVersion: '>=1.19.0-0'
@@ -774,7 +790,7 @@ entries:
     version: 0.1.0-main
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.742944267Z"
+    created: "2026-12-08T13:30:17.315551988-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: 250f8e0a45a1769d0637430ddab484ea1bf9489f815ab433df987578fbd02bd5
     kubeVersion: '>=1.19.0-0'
@@ -792,7 +808,7 @@ entries:
     version: 0.1.0-k3s-tee
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-08T18:30:13.741968389Z"
+    created: "2026-12-08T13:30:17.315301143-05:00"
     description: Helm chart for chutes.ai GPU nodes
     digest: a4bdaa1347bbfb56d177030d9e401959cbfa69febe014d952ed549daf9ff9eb3
     kubeVersion: '>=1.19.0-0'
@@ -811,7 +827,7 @@ entries:
   chutes-monitoring:
   - apiVersion: v2
     appVersion: 1.16.0
-    created: "2026-12-08T18:30:13.81351189Z"
+    created: "2026-12-08T13:30:17.355154765-05:00"
     dependencies:
     - condition: grafana.deploy
       name: grafana
@@ -834,7 +850,7 @@ entries:
     version: 0.2.0-k3s-tee
   - apiVersion: v2
     appVersion: 1.16.0
-    created: "2026-12-08T18:30:13.804127222Z"
+    created: "2026-12-08T13:30:17.34926939-05:00"
     dependencies:
     - condition: grafana.deploy
       name: grafana
@@ -857,7 +873,7 @@ entries:
     version: 0.1.0
   - apiVersion: v2
     appVersion: 1.16.0
-    created: "2026-12-08T18:30:13.794445176Z"
+    created: "2026-12-08T13:30:17.341912999-05:00"
     dependencies:
     - condition: grafana.deploy
       name: grafana
@@ -880,7 +896,7 @@ entries:
     version: 0.1.0-main
   - apiVersion: v2
     appVersion: 1.16.0
-    created: "2026-12-08T18:30:13.782586615Z"
+    created: "2026-12-08T13:30:17.335890314-05:00"
     dependencies:
     - condition: grafana.deploy
       name: grafana
@@ -903,7 +919,7 @@ entries:
     version: 0.1.0-k3s-tee
   - apiVersion: v2
     appVersion: 1.16.0
-    created: "2026-12-08T18:30:13.768695788Z"
+    created: "2026-12-08T13:30:17.329503158-05:00"
     dependencies:
     - condition: grafana.deploy
       name: grafana
@@ -924,4 +940,4 @@ entries:
     urls:
     - https://chutesai.github.io/chutes-miner/chutes-monitoring-0.1.0-agent-update.tgz
     version: 0.1.0-agent-update
-generated: "2026-12-08T18:30:13.730751964Z"
+generated: "2026-12-08T13:30:17.308638205-05:00"
