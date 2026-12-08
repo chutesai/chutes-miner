@@ -133,16 +133,14 @@ subjects:
     apiGroup: rbac.authorization.k8s.io
 
 ---
-# Secret access in the release namespace, for the miner user only
+# Secret access in the release namespace, for the miner user only: the miner-credentials Secret,
+# by name. No list: a list returns every Secret's data, including the Helm release Secrets.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: miner-secrets
   namespace: {{ .Release.Namespace }}
 rules:
-  - apiGroups: [""]
-    resources: ["secrets"]
-    verbs: ["list"]
   - apiGroups: [""]
     resources: ["secrets"]
     resourceNames: ["miner-credentials"]
