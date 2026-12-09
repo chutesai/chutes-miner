@@ -92,24 +92,19 @@ Feel free to swap `scp` for `rsync`, add SSH options, or integrate with your aut
 
 ## `instance-logs`
 
-Streams startup logs for a **public** chute instance (via the validator `GET /miner/instance_logs` endpoint) using the launch JWT. Pass `--jwt` or set `CHUTES_LAUNCH_JWT`.
+Streams startup logs for one of your **public** chute instances (via the validator `GET /miner/instance_logs/{config_id}` endpoint), signed with your hotkey. Pass `--config-id` and `--hotkey` (or set `HOTKEY`).
 
-On a miner cluster, the chute pod’s `CHUTES_LAUNCH_JWT` env var holds that token. This helper takes the **pod name** as the first argument (namespace `chutes`):
+The config ID is the chute pod's `chutes/config-id` label (namespace `chutes`):
 
 ```bash
-get_chute_jwt() {
-	kubectl get po "$1" -n chutes -o json \
-		| jq -r '.spec.containers[0].env[] | select(.name == "CHUTES_LAUNCH_JWT") | .value'
-}
+kubectl get po chute-2234db67-b453-4198-8ece-74f1f8ea3d03-58pph -n chutes \
+	-o jsonpath='{.metadata.labels.chutes/config-id}'
 ```
-
-Requires `kubectl` (with a context that can see the pod) and `[jq](https://jqlang.github.io/jq/)`.
 
 Example:
 
 ```bash
-export CHUTES_LAUNCH_JWT="$(get_chute_jwt chute-2234db67-b453-4198-8ece-74f1f8ea3d03-58pph)"
-chutes-miner instance-logs
+chutes-miner instance-logs --config-id "$CONFIG_ID" --hotkey ~/.bittensor/wallets/miner/hotkeys/default
 ```
 
 ## TEE Maintenance & Upgrades
@@ -215,5 +210,5 @@ All commands accept `--hotkey` (or `HOTKEY` env var). The `start-maintenance` co
 - `KUBECONFIG` (or `--kubeconfig`) points to the path you just wrote.
 - `kubectl config get-contexts` lists the expected contexts (control plane + all tracked nodes, plus any manual additions).
 - Optional: run `sync_control_kubeconfig` to push the file to servers that need it.
-- Optional: `chutes-miner instance-logs` with a JWT from `get_chute_jwt` (see above) streams logs until the validator closes the stream or you interrupt; use the stderr resume hint and `--cursor` to continue after errors or Ctrl+C.
+- Optional: `chutes-miner instance-logs --config-id ...` (see above) streams logs until the validator closes the stream or you interrupt; use the stderr resume hint and `--cursor` to continue after errors or Ctrl+C.
 

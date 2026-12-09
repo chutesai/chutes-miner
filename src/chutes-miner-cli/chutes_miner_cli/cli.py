@@ -13,7 +13,6 @@ from rich import box
 import datetime
 from chutes_miner_cli.constants import (
     HOTKEY_ENVVAR,
-    LAUNCH_JWT_ENVVAR,
     MINER_API_ENVVAR,
     VALIDATOR_API_ENVVAR,
 )
@@ -925,12 +924,15 @@ def sync_node_kubeconfig(
 
 
 def instance_logs(
-    jwt: str = typer.Option(
+    config_id: str = typer.Option(
         ...,
-        "--jwt",
-        "-j",
-        help="Launch config JWT from the chute launch flow (or set CHUTES_LAUNCH_JWT)",
-        envvar=LAUNCH_JWT_ENVVAR,
+        "--config-id",
+        help="Launch config ID (the chute pod's chutes/config-id label)",
+    ),
+    hotkey: str = typer.Option(
+        ...,
+        help="Path to the hotkey file for your miner",
+        envvar=HOTKEY_ENVVAR,
     ),
     validator_api: str = typer.Option(
         "https://api.chutes.ai",
@@ -948,7 +950,7 @@ def instance_logs(
     ),
 ):
     """
-    Stream startup logs for a public chute instance before activation.
+    Stream startup logs for one of your public chute instances before activation.
 
     Prints each event's `log` field to stdout (plain-text `data:` lines are printed as-is).
     The latest `cursor` from JSON events is kept for resume hints on stream errors or Ctrl+C.
@@ -961,9 +963,7 @@ def instance_logs(
         )
         raise typer.Exit(1)
 
-    token = jwt.strip()
-
-    url = f"{validator_api.rstrip('/')}/miner/instance_logs"
+    url = f"{validator_api.rstrip('/')}/miner/instance_logs/{config_id}"
     params = {"cursor": cursor} if cursor else None
     timeout = aiohttp.ClientTimeout(total=None, connect=30.0, sock_read=None)
 
@@ -971,10 +971,11 @@ def instance_logs(
 
     async def _stream() -> None:
         nonlocal last_cursor
+        headers, _ = sign_request(hotkey, purpose="miner", remote=True)
         async with aiohttp.ClientSession(timeout=timeout) as session:
             async with session.get(
                 url,
-                headers={"Authorization": token},
+                headers=headers,
                 params=params,
             ) as resp:
                 if resp.status != 200:
@@ -1036,7 +1037,7 @@ app.command(name="lock", help="Lock a server's deployments")(lock_server)
 app.command(name="unlock", help="Unlock a server's deployments")(unlock_server)
 app.command(
     name="instance-logs",
-    help="Stream pre-activation instance logs via launch JWT (validator API)",
+    help="Stream pre-activation logs for one of your launch configs (validator API)",
 )(instance_logs)
 
 # TEE VM system-manager commands (cache + status + images + maintenance)
