@@ -92,7 +92,7 @@ Feel free to swap `scp` for `rsync`, add SSH options, or integrate with your aut
 
 ## `instance-logs`
 
-Streams startup logs for one of your **public** chute instances (via the validator `GET /miner/instance_logs/{config_id}` endpoint), signed with your hotkey. Pass `--config-id` and `--hotkey` (or set `HOTKEY`).
+Streams the startup logs of one of your **public** chute launches (via the validator `GET /miner/instance_logs/{config_id}` endpoint), signed with your hotkey. Logs come from the validator's log store, so they start before the instance exists and stop at activation; a launch that already activated or failed can still be read for about a day. Pass `--config-id` and `--hotkey` (or set `HOTKEY`).
 
 The config ID is the chute pod's `chutes/config-id` label (namespace `chutes`):
 

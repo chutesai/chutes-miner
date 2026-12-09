@@ -27,7 +27,7 @@ import yaml
 
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_show_locals=False)
 
-_INSTANCE_LOGS_CURSOR_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$")
+_INSTANCE_LOGS_CURSOR_RE = re.compile(r"^\d+$")
 
 
 def _process_log_line(line: str) -> Optional[str]:
@@ -943,14 +943,12 @@ def instance_logs(
         None,
         "--cursor",
         "-c",
-        help=(
-            "Resume after this ISO timestamp (from a prior stream's resume hint), "
-            "e.g. 2026-04-01T17:53:05"
-        ),
+        help="Resume after this cursor (from a prior stream's resume hint)",
     ),
 ):
     """
-    Stream startup logs for one of your public chute instances before activation.
+    Stream the startup logs of one of your public chute launches, from before the instance
+    exists up to activation (or failure); a launch that already ended can still be read.
 
     Prints each event's `log` field to stdout (plain-text `data:` lines are printed as-is).
     The latest `cursor` from JSON events is kept for resume hints on stream errors or Ctrl+C.
@@ -958,7 +956,7 @@ def instance_logs(
 
     if cursor is not None and not _INSTANCE_LOGS_CURSOR_RE.match(cursor):
         typer.secho(
-            "cursor must be an ISO timestamp like 2026-04-01T17:53:05",
+            "cursor must be the resume hint of a previous stream",
             fg=typer.colors.RED,
         )
         raise typer.Exit(1)

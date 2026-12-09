@@ -13,7 +13,7 @@ def validator(monkeypatch):
     """A validator answering with ``status`` and two SSE lines; records the GET."""
 
     def _setup(status=200):
-        lines = [b'data: {"log": "starting", "cursor": "2026-04-01T17:53:05"}\n', b"data: .\n"]
+        lines = [b'data: {"log": "starting", "cursor": "1785110401500000000"}\n', b"data: .\n"]
 
         async def _chunks(_size):
             for line in lines:
@@ -45,14 +45,14 @@ def test_logs_are_requested_by_config_id_and_signed_with_the_hotkey(validator, c
         config_id="cfg-1",
         hotkey="/keys/hotkey",
         validator_api="https://api.example/",
-        cursor="2026-04-01T17:53:00",
+        cursor="1785110401000000000",
     )
 
     cli.sign_request.assert_called_once_with("/keys/hotkey", purpose="miner", remote=True)
     url = session.get.call_args.args[0]
     assert url == "https://api.example/miner/instance_logs/cfg-1"
     assert session.get.call_args.kwargs["headers"] == {"X-Chutes-Hotkey": "miner-1"}
-    assert session.get.call_args.kwargs["params"] == {"cursor": "2026-04-01T17:53:00"}
+    assert session.get.call_args.kwargs["params"] == {"cursor": "1785110401000000000"}
     assert capsysbinary.readouterr().out == b"starting\n"
 
 
