@@ -75,7 +75,7 @@ def build_chute_job(
     # cache directory itself; before that the kubelet creates it, and the cache cleaner stays
     # at the last version that supports that.
     if vm_version and semcomp(vm_version, "1.6.0") >= 0:
-        cache_init_image = "parachutes/cache-cleaner:latest"
+        cache_init_image = "parachutes/cache-cleaner:feat-workload-attestation-latest"
         cache_init_uid = 1000
         cache_dir_type = None
     else:
