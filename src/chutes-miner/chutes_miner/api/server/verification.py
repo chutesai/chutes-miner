@@ -144,7 +144,7 @@ class VerificationStrategy(ABC):
         # Store inventory.
         server_id = self.server.server_id
         validator = self.validator.hotkey
-        gpu_short_ref = self.node.metadata.labels.get("gpu-short-ref")
+        gpu_short_ref = self.server_args.gpu_short_ref
         gpus = []
         async with get_session() as session:
             for device_id in range(len(devices)):

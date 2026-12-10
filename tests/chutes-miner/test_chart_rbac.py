@@ -123,3 +123,9 @@ def test_the_miner_reads_its_credentials(grants):
 @pytest.mark.parametrize("resource", ["deployments", "daemonsets"])
 def test_the_miner_can_restart_workloads(grants, namespace, resource):
     assert _allowed(grants, "miner", namespace, "apps", resource, "patch")
+
+
+@pytest.mark.parametrize("user", USERS)
+@pytest.mark.parametrize("verb", ["update", "patch"])
+def test_no_user_changes_a_node(grants, user, verb):
+    assert not _allowed(grants, user, None, "", "nodes", verb)

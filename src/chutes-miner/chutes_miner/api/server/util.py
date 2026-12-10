@@ -25,7 +25,6 @@ from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from typing import Dict, Iterable, List, Optional, Tuple
 from chutes_miner.api.config import k8s_core_client, settings
-from chutes_miner.api.k8s.operator import K8sOperator
 from chutes_miner.api.util import sse_message
 from chutes_miner.api.database import get_session
 from chutes_common.schemas.server import Server, ServerArgs
@@ -148,7 +147,6 @@ async def track_server(
     validator: str,
     hourly_cost: float,
     node_object: V1Node,
-    add_labels: Dict[str, str] = None,
     agent_api: Optional[str] = None,
     kubeconfig: Optional[KubeConfig] = None,
 ) -> Tuple[V1Node, Server]:
@@ -158,17 +156,7 @@ async def track_server(
     if not node_object.metadata or not node_object.metadata.name:
         raise ValueError("Node object must have metadata and name")
 
-    # Make sure the labels (in kubernetes) are up-to-date.
-    current_labels = node_object.metadata.labels or {}
-    labels_to_add = {}
-    for key, value in (add_labels or {}).items():
-        if key not in current_labels or current_labels[key] != value:
-            labels_to_add[key] = value
-    if labels_to_add:
-        current_labels.update(labels_to_add)
-        body = {"metadata": {"labels": current_labels}}
-        node_object = K8sOperator().patch_node(name=node_object.metadata.name, body=body)
-    labels = current_labels
+    labels = node_object.metadata.labels or {}
 
     # Extract node information from kubernetes meta.
     name = node_object.metadata.name
@@ -270,11 +258,6 @@ async def bootstrap_server(
             server_args.validator,
             server_args.hourly_cost,
             node_object,
-            add_labels={
-                "gpu-short-ref": server_args.gpu_short_ref,
-                "chutes/validator": server_args.validator,
-                "chutes/worker": "true",
-            },
             agent_api=server_args.agent_api,
             kubeconfig=kubeconfig,
         )

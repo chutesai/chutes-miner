@@ -150,7 +150,6 @@ async def test_get_kubernetes_nodes_success(mock_redis_client, mock_k8s_core_cli
 
     assert len(result) == 1
     assert result[0]["name"] == "node1"
-    assert result[0]["validator"] == "TEST123"
     assert result[0]["status"] == "Ready"
     assert result[0]["ip_address"] == "192.168.1.100"
     assert result[0]["cpu_per_gpu"] == 3  # (8-2)/2 but capped at min(4, floor(cpu/gpu))

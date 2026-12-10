@@ -9,10 +9,9 @@ kind: ClusterRole
 metadata:
   name: miner
 rules:
-  # patch: the control plane sets the chutes/validator and chutes/worker node labels.
   - apiGroups: [""]
     resources: ["nodes"]
-    verbs: ["get", "list", "watch", "patch"]
+    verbs: ["get", "list", "watch"]
   - apiGroups: [""]
     resources: ["pods"]
     verbs: ["get", "list", "watch"]

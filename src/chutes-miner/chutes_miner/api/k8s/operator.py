@@ -758,7 +758,6 @@ class K8sOperator(abc.ABC):
 
         node_info = {
             "name": node.metadata.name,
-            "validator": node.metadata.labels.get("chutes/validator"),
             "status": node.status.phase,
             "ip_address": node.metadata.labels.get("chutes/external-ip"),
             "cpu_per_gpu": cpus_per_gpu,

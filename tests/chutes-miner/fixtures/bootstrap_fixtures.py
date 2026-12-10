@@ -14,7 +14,6 @@ import pytest
 
 class MockDependencies:
     """Constants for all mocked dependencies in bootstrap_server"""
-    K8S_OPERATOR = 'K8sOperator'
     GET_SESSION = 'get_session'
     SERVER = 'Server'
     GPU = 'GPU'
@@ -95,7 +94,6 @@ def mock_node(mock_gpus):
     node.metadata.name = "test-node-name"
     node.metadata.labels = {
         "nvidia.com/gpu.count": str(len(mock_gpus)),
-        "gpu-short-ref": "rtx4090",
         "chutes/external-ip": "192.168.0.1",
     }
     return node
@@ -249,7 +247,7 @@ def mock_select():
 @pytest.fixture(autouse=True)
 def mock_dependencies(
     mock_update, mock_sign_request, mock_validator_by_hotkey,
-    mock_settings, mock_k8s_operator, mock_get_db_session,
+    mock_settings, mock_get_db_session,
     mock_stop_server_monitoring, mock_start_server_monitoring,
     mock_track_server, mock_logger, mock_sse_message,
     mock_multicluster_kubeconfig, mock_select, mock_gpu
@@ -261,7 +259,6 @@ def mock_dependencies(
 
     dependency_config = {
         "chutes_miner.api.server.util": {
-            MockDependencies.K8S_OPERATOR: mock_k8s_operator,
             MockDependencies.GET_SESSION: mock_get_db_session,
             MockDependencies.SERVER: mock_server,
             MockDependencies.GPU: mock_gpu,
