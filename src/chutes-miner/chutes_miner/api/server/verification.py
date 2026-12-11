@@ -371,7 +371,11 @@ class TEEVerificationStrategy(VerificationStrategy):
             async with get_session() as session:
                 server_id = None
                 server = (
-                    (await session.execute(select(Server).where(Server.server_id == self.server.server_id)))
+                    (
+                        await session.execute(
+                            select(Server).where(Server.server_id == self.server.server_id)
+                        )
+                    )
                     .unique()
                     .scalar_one_or_none()
                 )

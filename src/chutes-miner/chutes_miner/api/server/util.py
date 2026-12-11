@@ -287,9 +287,7 @@ async def bootstrap_server(
         # Astonishing, everything worked. Mark GPUs as verified.
         async with get_session() as session:
             await session.execute(
-                update(GPU)
-                .where(GPU.server_id == server.server_id)
-                .values({"verified": True})
+                update(GPU).where(GPU.server_id == server.server_id).values({"verified": True})
             )
             await session.commit()
         yield sse_message(f"completed server bootstrapping in {time.time() - started_at} seconds!")
