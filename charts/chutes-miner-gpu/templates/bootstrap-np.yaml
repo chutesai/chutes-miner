@@ -1,6 +1,7 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
+  namespace: chutes
   name: bootstrap-network-policy
   labels:
     {{- include "bootstrap.labels" . | nindent 4 }}

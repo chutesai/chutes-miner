@@ -1,10 +1,20 @@
+import json
+import threading
+import time
+import urllib.request
 from dataclasses import dataclass, field
 from chutes_miner.api.database import get_sync_session
+from chutes_common.auth import sign_request
 from chutes_common.schemas.server import Server
 from loguru import logger
 from sqlalchemy import select
 import yaml
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional
+import inspect
+import weakref
+
+
+AGENT_TIMEOUT_SECONDS = 15
 
 
 @dataclass(frozen=True)
@@ -262,14 +272,36 @@ class KubeConfig:
             self._add_context(context)
 
 
+def fetch_kubeconfig_from_agent(agent_url: str) -> KubeConfig:
+    """Fetch the current kubeconfig from the agent on a server."""
+    headers, _ = sign_request(purpose="registration", management=True)
+    request = urllib.request.Request(f"{agent_url.rstrip('/')}/config/kubeconfig", headers=headers)
+    with urllib.request.urlopen(request, timeout=AGENT_TIMEOUT_SECONDS) as response:
+        data = json.loads(response.read())
+    return KubeConfig.from_dict(yaml.safe_load(data["kubeconfig"]))
+
+
 class MultiClusterKubeConfig:
     _instance: Optional["MultiClusterKubeConfig"] = None
+
+    # Shortest and longest wait between refresh attempts for one server.
+    refresh_min_interval: float = 30.0
+    refresh_max_interval: float = 600.0
 
     def __init__(self):
         if not hasattr(self, "_kubeconfig"):
             # Only set once to ensure we don't overwrite
             # when getting the singleton
             self._kubeconfig: Optional[KubeConfig] = None
+            # Per server (context name), references to the callbacks to call when its
+            # kubeconfig changes. Each reference returns the callback, or None once it is gone.
+            self._context_update_callbacks: Dict[
+                str, List[Callable[[], Optional[Callable[[], None]]]]
+            ] = {}
+            # Refresh attempts per server are spaced out; see refresh().
+            self._refresh_lock = threading.Lock()
+            self._next_refresh: Dict[str, float] = {}
+            self._refresh_interval: Dict[str, float] = {}
             self._load()
 
     def __new__(cls, *args, **kwargs):
@@ -328,14 +360,121 @@ class MultiClusterKubeConfig:
 
         return next((ctx for ctx in self.contexts if ctx.name == context_name))
 
+    def on_context_update(self, context_name: str, callback: Callable[[], None]) -> None:
+        """
+        Have callback() called whenever the kubeconfig for this context (a server) is replaced.
+        A bound method is held weakly, so registering it does not keep its object alive.
+        """
+        if inspect.ismethod(callback):
+            reference = weakref.WeakMethod(callback)
+        else:
+            reference = lambda: callback  # noqa: E731
+        self._context_update_callbacks.setdefault(context_name, []).append(reference)
+
+    def _notify(self, context_name: str) -> None:
+        alive = []
+        for reference in self._context_update_callbacks.get(context_name, []):
+            callback = reference()
+            if callback is not None:
+                alive.append(reference)
+                callback()
+        if context_name in self._context_update_callbacks:
+            self._context_update_callbacks[context_name] = alive
+
     def add_config(self, other_config: KubeConfig):
         """Add a cluster configuration to the consolidated config"""
+        before = {ctx.name: ctx for ctx in self.kubeconfig.contexts}
 
         # Merge with prefix to avoid naming conflicts
         self.kubeconfig.merge(other_config)
         logger.debug(
             f"Add config for {', '.join([c.name for c in other_config.clusters])} from kubeconfig."
         )
+
+        for context in other_config.contexts:
+            if before.get(context.name) != context:
+                self._notify(context.name)
+
+    def refresh(self, context_name: str) -> bool:
+        """
+        Bring the kubeconfig for one server (context) up to date, for when its cluster no longer
+        accepts the one held here: a server's cluster issues new credentials when it is set up
+        again, for example after the server restarts. Returns True when the kubeconfig changed,
+        which also runs the callbacks registered with on_context_update().
+
+        Attempts for a server are spaced out, starting at refresh_min_interval and doubling up
+        to refresh_max_interval while they keep finding nothing newer, so a server that is down
+        or misconfigured is not asked over and over. One attempt runs at a time.
+        """
+        with self._refresh_lock:
+            now = time.monotonic()
+            if now < self._next_refresh.get(context_name, 0.0):
+                logger.debug(f"Kubeconfig refresh for {context_name} skipped: attempted recently")
+                return False
+
+            try:
+                changed = self._refresh(context_name)
+            except Exception as exc:
+                logger.warning(f"Kubeconfig refresh for {context_name} failed: {exc}")
+                changed = False
+
+            if changed:
+                interval = self.refresh_min_interval
+            else:
+                interval = min(
+                    self._refresh_interval.get(context_name, self.refresh_min_interval / 2) * 2,
+                    self.refresh_max_interval,
+                )
+            self._refresh_interval[context_name] = interval
+            self._next_refresh[context_name] = now + interval
+            return changed
+
+    def _refresh(self, context_name: str) -> bool:
+        """
+        Take the server's kubeconfig from the database when another process has already stored
+        a newer one, otherwise from the server's agent, storing what the agent returns.
+        """
+        current = self.kubeconfig.get_context(context_name)
+
+        with get_sync_session() as session:
+            # The context is named after the server.
+            server = (
+                session.execute(select(Server).where(Server.name == context_name))
+                .unique()
+                .scalar_one_or_none()
+            )
+            if server is None:
+                logger.warning(f"Kubeconfig refresh: no server named {context_name}")
+                return False
+
+            if server.kubeconfig:
+                stored = KubeConfig.from_dict(yaml.safe_load(server.kubeconfig))
+                stored_context = stored.get_context(context_name)
+                if stored_context is not None and stored_context != current:
+                    self.add_config(stored)
+                    logger.info(f"Loaded newer kubeconfig for {context_name} from the database")
+                    return True
+
+            if not server.agent_api:
+                logger.warning(f"Kubeconfig refresh: server {context_name} has no agent address")
+                return False
+
+            fetched = fetch_kubeconfig_from_agent(server.agent_api)
+            fetched_context = fetched.get_context(context_name)
+            if fetched_context is None:
+                logger.warning(
+                    f"Kubeconfig refresh: agent for {context_name} returned no context of that name"
+                )
+                return False
+            if fetched_context == current:
+                logger.info(f"Kubeconfig for {context_name} is already the agent's current one")
+                return False
+
+            server.kubeconfig = json.dumps(fetched.to_dict())
+            session.commit()
+            self.add_config(fetched)
+            logger.info(f"Refreshed kubeconfig for {context_name} from its agent")
+            return True
 
     def remove_config(self, context: str):
         self.kubeconfig.remove_context(context)

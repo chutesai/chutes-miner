@@ -65,16 +65,7 @@ class Settings(CommonSettings):
     netuid: int = int(os.getenv("NETUID", "64"))
     subtensor: str = os.getenv("SUBTENSOR_ADDRESS", "wss://entrypoint-finney.opentensor.ai:443")
     namespace: str = os.getenv("CHUTES_NAMESPACE", "chutes")
-    graval_bootstrap_image: str = os.getenv(
-        "GRAVAL_BOOTSTRAP_IMAGE",
-        "parachutes/graval-bootstrap-opencl:0.2.6-cuda",
-    )
-    graval_bootstrap_image_rocm: str = os.getenv(
-        "GRAVAL_BOOTSTRAP_IMAGE_ROCM",
-        "parachutes/graval-bootstrap-opencl:0.2.6-rocm",
-    )
     nvidia_runtime: str = os.getenv("NVIDIA_RUNTIME", "nvidia")
-    graval_bootstrap_timeout: int = int(os.getenv("GRAVAL_BOOTSTRAP_TIMEOUT", "900"))
     debug: bool = os.getenv("DEBUG", "false").lower() == "true"
     registry_proxy_port: int = int(os.getenv("REGISTRY_PROXY_PORT", "30500"))
     # TEE VMs at or above this version ship the mTLS-capable registry chart and pull images

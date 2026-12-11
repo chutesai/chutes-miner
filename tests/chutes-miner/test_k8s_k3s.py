@@ -150,8 +150,6 @@ async def test_get_kubernetes_nodes_success(mock_redis_client, mock_k8s_core_cli
 
     assert len(result) == 1
     assert result[0]["name"] == "node1"
-    assert result[0]["validator"] == "TEST123"
-    assert result[0]["server_id"] == "node1-uid"
     assert result[0]["status"] == "Ready"
     assert result[0]["ip_address"] == "192.168.1.100"
     assert result[0]["cpu_per_gpu"] == 3  # (8-2)/2 but capped at min(4, floor(cpu/gpu))
@@ -884,122 +882,6 @@ async def test_deploy_chute_api_exception(
 
     # Verify cleanup was attempted
     mock_k8s_core_client.delete_namespaced_service.assert_called_once()
-
-
-# Tests for deploy_chute
-@pytest.mark.asyncio
-async def test_deploy_graval_success(
-    mock_k8s_core_client, 
-    mock_k8s_batch_client, 
-    mock_db_session
-):
-    """Test successful deployment of a chute."""
-    # Setup mocks for kubernetes deployment and service creation
-
-    mock_node = MagicMock()
-    mock_node.metadata.name = "test-server"
-
-    mock_deployment = MagicMock()
-    mock_service = MagicMock()
-    mock_service.spec.ports = [MagicMock(node_port=30000)]
-
-    mock_k8s_batch_client.create_namespaced_job.return_value = mock_deployment
-    mock_k8s_core_client.create_namespaced_service.return_value = mock_service
-
-    # Setup session mock for deployment retrieval
-    # Setup session mock for deployment retrieval
-    mock_deployment_db = MagicMock(spec=Deployment)
-    mock_deployment_db.deployment_id = uuid.uuid4()
-    mock_result = MagicMock()
-    mock_result.unique.return_value = mock_result
-    mock_result.scalar_one_or_none.side_effect = [30000]
-    mock_db_session.execute = AsyncMock(return_value=mock_result)
-
-    # Call the function
-    with patch(
-        "chutes_miner.api.k8s.operator.uuid.uuid4", return_value=mock_deployment_db.deployment_id
-    ):
-        created_deployment, created_service = await K8sOperator().deploy_graval(
-            mock_node, mock_deployment, mock_service
-        )
-
-    # Assertions
-    assert mock_db_session.commit.call_count == 1
-    mock_k8s_core_client.create_namespaced_service.assert_called_once()
-    mock_k8s_batch_client.create_namespaced_job.assert_called_once()
-    assert created_deployment == mock_deployment
-    assert created_service == mock_service
-
-
-@pytest.mark.asyncio
-async def test_deploy_graval_port_mismatch(
-    mock_k8s_client_manager, 
-    mock_redis_client,
-    mock_k8s_core_client, 
-    mock_k8s_app_client, 
-    mock_db_session
-):
-    """Test handling when deployment disappears mid-flight."""
-    # Setup mocks for kubernetes deployment and service creation
-
-    mock_node = MagicMock()
-    mock_node.metdata.name = "test-server"
-
-    mock_deployment = MagicMock()
-    mock_service = MagicMock()
-    mock_service.spec.ports = [MagicMock(node_port=30000)]
-
-
-    mock_k8s_app_client.create_namespaced_deployment.return_value = mock_deployment
-    mock_k8s_core_client.create_namespaced_service.return_value = mock_service
-
-    # Setup session mock to return None for deployment
-    # Setup session mock for deployment retrieval
-    mock_result = MagicMock()
-    mock_result.unique.return_value = mock_result
-    mock_result.scalar_one_or_none.side_effect = [32000]
-    mock_db_session.execute = AsyncMock(return_value=mock_result)
-
-    # Call the function and expect exception
-    with pytest.raises(
-        DeploymentFailure,
-        match="Unable to track verification port for newly added node: expected_port=30000 actual_port=32000",
-    ):
-        await K8sOperator().deploy_graval(mock_node, mock_deployment, mock_service)
-
-
-@pytest.mark.asyncio
-async def test_deploy_graval_api_exception(
-    mock_k8s_core_client,
-    mock_k8s_batch_client,
-    mock_db_session
-):
-    """Test handling of API exception during deployment."""
-    # Setup mock to raise ApiException
-    error = ApiException(status=500, reason="Internal error")
-    mock_k8s_batch_client.create_namespaced_job.side_effect = error
-
-    mock_node = MagicMock()
-    mock_node.metdata.name = "test-server"
-
-    mock_deployment = MagicMock()
-    mock_service = MagicMock()
-    mock_service.spec.ports = [MagicMock(node_port=30000)]
-
-    # Setup session mock for deployment retrieval
-    mock_result = MagicMock()
-    mock_result.unique.return_value = mock_result
-    mock_result.scalar_one_or_none.side_effect = [30000]
-    mock_db_session.execute = AsyncMock(return_value=mock_result)
-
-    # Setup service creation to succeed
-    mock_service = MagicMock()
-    mock_service.spec.ports = [MagicMock(node_port=30000)]
-    mock_k8s_core_client.create_namespaced_service.return_value = mock_service
-
-    # Call the function and expect exception
-    with pytest.raises(DeploymentFailure, match="Failed to deploy GraVal:"):
-        await K8sOperator().deploy_graval(mock_node, mock_deployment, mock_service)
 
     # Verify cleanup was attempted
     mock_k8s_core_client.delete_namespaced_service.assert_called_once()

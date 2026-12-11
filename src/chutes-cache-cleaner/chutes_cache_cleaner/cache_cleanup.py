@@ -93,11 +93,16 @@ def get_dir_size(path):
     return total
 
 
-def should_exclude_repo(repo_id, exclude_pattern):
-    """Check if repo should be excluded based on CLEANUP_EXCLUDE pattern"""
+def chute_dir(repo):
+    """The chute directory a cached repo is in: <cache>/<chute_id>/hub/<repo>."""
+    return repo.repo_path.parent.parent
+
+
+def should_exclude_repo(repo, exclude_pattern):
+    """Check if repo is in the chute directory named by CLEANUP_EXCLUDE (a chute ID)"""
     if not exclude_pattern:
         return False
-    return exclude_pattern.lower() in repo_id.lower()
+    return chute_dir(repo).name.lower() == exclude_pattern.lower()
 
 
 def clean_safetensors_dir(dir_path, max_age_days, max_size_gb):
@@ -147,10 +152,6 @@ def scan_uuid_cache_dir():
     hub_dirs = []
 
     cache_base = os.getenv("HF_HOME", "/cache")
-    main_hub = Path(cache_base) / "hub"
-
-    if main_hub.exists() and list(main_hub.glob("models--*")):
-        hub_dirs.append(main_hub)
 
     for item in Path(cache_base).iterdir():
         if item.is_dir() and len(item.name) == 36:  # UUID
@@ -177,6 +178,17 @@ def scan_uuid_cache_dir():
     return SimpleNamespace(size_on_disk=size_on_disk, repos=all_repos)
 
 
+def prepare_chute_dir():
+    """Create the starting chute's cache directory (named by CLEANUP_EXCLUDE) when absent."""
+    chute_id = os.getenv("CLEANUP_EXCLUDE")
+    if not chute_id or Path(chute_id).name != chute_id:
+        return
+    path = Path(os.getenv("HF_HOME", "/cache")) / chute_id
+    if not path.exists():
+        path.mkdir()
+        path.chmod(0o2770)
+
+
 def clean_old_cache(max_age_days=5, max_size_gb=100):
     # Clean HuggingFace cache
     cache_info = scan_uuid_cache_dir()
@@ -185,35 +197,35 @@ def clean_old_cache(max_age_days=5, max_size_gb=100):
     exclude_pattern = os.getenv("CLEANUP_EXCLUDE")
     print(f"Current HF cache size: {cache_info.size_on_disk / 1024**3:.2f}GB")
     if exclude_pattern:
-        print(f"Excluding repositories containing: {exclude_pattern}")
+        print(f"Excluding chute directory: {exclude_pattern}")
 
     repos = sorted(cache_info.repos, key=lambda r: r.last_accessed)
     for repo in repos:
         # Skip repos that match the exclude pattern
-        if should_exclude_repo(repo.repo_id, exclude_pattern):
+        if should_exclude_repo(repo, exclude_pattern):
             print(f"Skipping excluded repo: {repo.repo_id}")
             continue
-        if repo.last_accessed < cutoff_time:
+        if repo.last_accessed < cutoff_time and repo.repo_path.exists():
             print(
                 f"Removing old cache: {repo.repo_id} ({repo.size_on_disk / 1024**3:.2f}GB\n"
                 f"\tlast accessed: {time.strftime('%Y-%m-%d', time.localtime(repo.last_accessed))}\n"
-                f"\t{repo.repo_path.parent.parent}"
+                f"\t{chute_dir(repo)}"
             )
-            shutil.rmtree(repo.repo_path.parent.parent)
+            shutil.rmtree(chute_dir(repo))
     cache_info = scan_uuid_cache_dir()
     if cache_info.size_on_disk > max_size_bytes:
         repos = sorted(cache_info.repos, key=lambda r: r.size_on_disk, reverse=True)
         for repo in repos:
             # Skip repos that match the exclude pattern
-            if should_exclude_repo(repo.repo_id, exclude_pattern):
+            if should_exclude_repo(repo, exclude_pattern):
                 print(f"Skipping excluded repo: {repo.repo_id}")
                 continue
             if repo.repo_path.exists():
                 print(
                     f"Removing large cache: {repo.repo_id} "
-                    f"({repo.size_on_disk / 1024**3:.2f}GB) [{repo.repo_path.parent.parent}]"
+                    f"({repo.size_on_disk / 1024**3:.2f}GB) [{chute_dir(repo)}]"
                 )
-                shutil.rmtree(repo.repo_path.parent.parent)
+                shutil.rmtree(chute_dir(repo))
                 cache_info = scan_uuid_cache_dir()
                 if cache_info.size_on_disk <= max_size_bytes:
                     break
@@ -224,6 +236,8 @@ def clean_old_cache(max_age_days=5, max_size_gb=100):
 
 
 if __name__ == "__main__":
+    # Not inside the try below: a chute cannot start without its cache directory.
+    prepare_chute_dir()
     try:
         wait_for_gpu_idle(timeout_seconds=180)  # 3 min, matches chute shutdown grace
         clean_old_cache(

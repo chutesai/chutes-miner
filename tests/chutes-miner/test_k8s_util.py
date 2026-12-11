@@ -150,3 +150,44 @@ def test_build_chute_job_attaches_code_volume_for_legacy_non_tee():
 
     assert any(volume.name == "code" for volume in volumes)
     assert any(mount.name == "code" for mount in mounts)
+
+
+def _cache_volume(job):
+    (volume,) = [v for v in job.spec.template.spec.volumes if v.name == "cache"]
+    return volume.host_path
+
+
+def _cache_init(job):
+    (container,) = job.spec.template.spec.init_containers
+    return container
+
+
+@pytest.mark.parametrize("vm_version", [None, "1.3.1", "1.5.0", "1.5.9.rc1"])
+def test_build_chute_job_cache_init_settings_before_vm_1_6_0(vm_version):
+    job = _build_job("0.6.0", vm_version=vm_version)
+
+    assert _cache_init(job).image == "parachutes/cache-cleaner:0.2.1"
+    assert _cache_init(job).security_context.run_as_user == 0
+    assert _cache_init(job).security_context.run_as_group == 0
+    assert _cache_volume(job).type == "DirectoryOrCreate"
+
+
+@pytest.mark.parametrize("vm_version", ["1.6.0", "1.6.0.rc1", "1.6.0-debug", "1.7.2"])
+def test_build_chute_job_cache_init_settings_from_vm_1_6_0(vm_version):
+    job = _build_job("0.6.0", vm_version=vm_version)
+
+    assert _cache_init(job).image == "parachutes/cache-cleaner:latest"
+    assert _cache_init(job).security_context.run_as_user == 1000
+    assert _cache_init(job).security_context.run_as_group == 1000
+    # The kubelet is not asked to create the chute's directory; cache-init creates it.
+    assert _cache_volume(job).type is None
+    assert _cache_volume(job).path == "/var/snap/cache/chute-123"
+
+
+@pytest.mark.parametrize("vm_version", [None, "1.6.0"])
+def test_build_chute_job_cache_init_mounts_the_cache_root_only(vm_version):
+    job = _build_job("0.6.0", vm_version=vm_version)
+
+    assert [m.name for m in _cache_init(job).volume_mounts] == ["raw-cache"]
+    (raw,) = [v for v in job.spec.template.spec.volumes if v.name == "raw-cache"]
+    assert raw.host_path.path == "/var/snap/cache"

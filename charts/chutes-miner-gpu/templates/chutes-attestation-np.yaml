@@ -1,0 +1,75 @@
+# Chute pods' egress, and the attestation proxy's ingress to them. Installed with the chutes
+# namespace so it is in place before any chute pod exists; chutes-network-policy excludes Jobs.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: chute-attestation-access
+  namespace: chutes
+spec:
+  podSelector:
+    matchLabels:
+      chutes/chute: "true"
+  policyTypes:
+    - Egress
+  egress:
+    # Attestation service internal port only
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: attestation-system
+          podSelector:
+            matchLabels:
+              app: attestation-proxy
+      ports:
+        - protocol: TCP
+          port: 8444
+
+    # DNS resolution
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+
+    # Internet egress on any TCP port, but not to private, link-local or shared address space:
+    # no cluster services, node services, host bridge or other private hosts.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+              - 100.64.0.0/10
+      ports:
+        - protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: chute-proxy-access
+  namespace: chutes
+spec:
+  podSelector:
+    matchLabels:
+      chutes/chute: "true"
+  policyTypes:
+    - Ingress
+  ingress:
+    # The attestation proxy to the chute's proxy server
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: attestation-system
+          podSelector:
+            matchLabels:
+              app: attestation-proxy
+      ports:
+        - protocol: TCP
+          port: 8002

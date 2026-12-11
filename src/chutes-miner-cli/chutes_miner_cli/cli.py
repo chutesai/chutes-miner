@@ -13,7 +13,6 @@ from rich import box
 import datetime
 from chutes_miner_cli.constants import (
     HOTKEY_ENVVAR,
-    LAUNCH_JWT_ENVVAR,
     MINER_API_ENVVAR,
     VALIDATOR_API_ENVVAR,
 )
@@ -28,7 +27,7 @@ import yaml
 
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_show_locals=False)
 
-_INSTANCE_LOGS_CURSOR_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$")
+_INSTANCE_LOGS_CURSOR_RE = re.compile(r"^\d+$")
 
 
 def _process_log_line(line: str) -> Optional[str]:
@@ -925,12 +924,15 @@ def sync_node_kubeconfig(
 
 
 def instance_logs(
-    jwt: str = typer.Option(
+    config_id: str = typer.Option(
         ...,
-        "--jwt",
-        "-j",
-        help="Launch config JWT from the chute launch flow (or set CHUTES_LAUNCH_JWT)",
-        envvar=LAUNCH_JWT_ENVVAR,
+        "--config-id",
+        help="Launch config ID (the chute pod's chutes/config-id label)",
+    ),
+    hotkey: str = typer.Option(
+        ...,
+        help="Path to the hotkey file for your miner",
+        envvar=HOTKEY_ENVVAR,
     ),
     validator_api: str = typer.Option(
         "https://api.chutes.ai",
@@ -941,14 +943,12 @@ def instance_logs(
         None,
         "--cursor",
         "-c",
-        help=(
-            "Resume after this ISO timestamp (from a prior stream's resume hint), "
-            "e.g. 2026-04-01T17:53:05"
-        ),
+        help="Resume after this cursor (from a prior stream's resume hint)",
     ),
 ):
     """
-    Stream startup logs for a public chute instance before activation.
+    Stream the startup logs of one of your public chute launches, from before the instance
+    exists up to activation (or failure); a launch that already ended can still be read.
 
     Prints each event's `log` field to stdout (plain-text `data:` lines are printed as-is).
     The latest `cursor` from JSON events is kept for resume hints on stream errors or Ctrl+C.
@@ -956,14 +956,12 @@ def instance_logs(
 
     if cursor is not None and not _INSTANCE_LOGS_CURSOR_RE.match(cursor):
         typer.secho(
-            "cursor must be an ISO timestamp like 2026-04-01T17:53:05",
+            "cursor must be the resume hint of a previous stream",
             fg=typer.colors.RED,
         )
         raise typer.Exit(1)
 
-    token = jwt.strip()
-
-    url = f"{validator_api.rstrip('/')}/miner/instance_logs"
+    url = f"{validator_api.rstrip('/')}/miner/instance_logs/{config_id}"
     params = {"cursor": cursor} if cursor else None
     timeout = aiohttp.ClientTimeout(total=None, connect=30.0, sock_read=None)
 
@@ -971,10 +969,11 @@ def instance_logs(
 
     async def _stream() -> None:
         nonlocal last_cursor
+        headers, _ = sign_request(hotkey, purpose="miner", remote=True)
         async with aiohttp.ClientSession(timeout=timeout) as session:
             async with session.get(
                 url,
-                headers={"Authorization": token},
+                headers=headers,
                 params=params,
             ) as resp:
                 if resp.status != 200:
@@ -1036,7 +1035,7 @@ app.command(name="lock", help="Lock a server's deployments")(lock_server)
 app.command(name="unlock", help="Unlock a server's deployments")(unlock_server)
 app.command(
     name="instance-logs",
-    help="Stream pre-activation instance logs via launch JWT (validator API)",
+    help="Stream pre-activation logs for one of your launch configs (validator API)",
 )(instance_logs)
 
 # TEE VM system-manager commands (cache + status + images + maintenance)

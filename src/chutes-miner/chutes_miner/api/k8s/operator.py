@@ -48,8 +48,6 @@ from chutes_miner.api.k8s.constants import (
     CHUTE_CODE_CM_PREFIX,
     CHUTE_DEPLOY_PREFIX,
     CHUTE_SVC_PREFIX,
-    GRAVAL_JOB_PREFIX,
-    GRAVAL_SVC_PREFIX,
 )
 from chutes_common.k8s import WatchEvent, WatchEventType
 from chutes_miner.api.k8s.util import build_chute_job, build_chute_service
@@ -760,8 +758,6 @@ class K8sOperator(abc.ABC):
 
         node_info = {
             "name": node.metadata.name,
-            "validator": node.metadata.labels.get("chutes/validator"),
-            "server_id": node.metadata.uid,
             "status": node.status.phase,
             "ip_address": node.metadata.labels.get("chutes/external-ip"),
             "cpu_per_gpu": cpus_per_gpu,
@@ -1274,58 +1270,6 @@ class K8sOperator(abc.ABC):
             probe_port = 8001
 
         return probe_port
-
-    async def deploy_graval(
-        self, node: V1Node, job: V1Job, service: V1Service
-    ) -> Tuple[V1Job, V1Service]:
-        try:
-            created_service = self._deploy_service(service, server_name=node.metadata.name)
-            created_job = self._deploy_job(job, server_name=node.metadata.name)
-
-            # Track the verification port.
-            expected_port = created_service.spec.ports[0].node_port
-            async with get_session() as session:
-                result = await session.execute(
-                    update(Server)
-                    .where(Server.server_id == node.metadata.uid)
-                    .values(verification_port=created_service.spec.ports[0].node_port)
-                    .returning(Server.verification_port)
-                )
-                port = result.scalar_one_or_none()
-                if port != expected_port:
-                    raise DeploymentFailure(
-                        f"Unable to track verification port for newly added node: {expected_port=} actual_{port=}"
-                    )
-                await session.commit()
-            return created_job, created_service
-        except ApiException as exc:
-            try:
-                self._delete_service(name=service.metadata.name)
-            except Exception:
-                ...
-            try:
-                self._delete_job(name=job.metadata.name)
-            except Exception:
-                ...
-            raise DeploymentFailure(
-                f"Failed to deploy GraVal: {str(exc)}:\n{traceback.format_exc()}"
-            )
-
-    async def cleanup_graval(self, node: V1Node):
-        node_name = node.metadata.name
-        nice_name = node_name.replace(".", "-")
-        try:
-            self._delete_service(f"{GRAVAL_SVC_PREFIX}-{nice_name}")
-        except Exception:
-            ...
-
-        try:
-            self._delete_job(f"{GRAVAL_JOB_PREFIX}-{nice_name}")
-            label_selector = f"graval-node={nice_name}"
-
-            await self.wait_for_deletion(label_selector)
-        except Exception:
-            ...
 
     def invalidate_node_disk_cache(self, node_name: str):
         """
