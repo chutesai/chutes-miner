@@ -182,7 +182,7 @@ def test_build_chute_job_cache_init_settings_before_vm_1_6_0(vm_version):
 def test_build_chute_job_cache_init_settings_from_vm_1_6_0(vm_version):
     job = _build_job("0.6.0", vm_version=vm_version)
 
-    assert _cache_init(job).image == "parachutes/cache-cleaner:0.3.1"
+    assert _cache_init(job).image == "parachutes/cache-cleaner:latest"
     assert _cache_init(job).security_context.run_as_user == 1000
     assert _cache_init(job).security_context.run_as_group == 1000
     # The VM requires cache-init to name no GPUs, overriding anything its image sets.
