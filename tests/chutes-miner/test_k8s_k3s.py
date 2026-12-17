@@ -127,8 +127,11 @@ def multicluster_setup(
 
 # Tests for get_kubernetes_nodes
 @pytest.mark.asyncio
-async def test_get_kubernetes_nodes_success(mock_redis_client, mock_k8s_core_client, create_api_test_nodes):
+async def test_get_kubernetes_nodes_success(
+    mock_redis_client, mock_k8s_core_client, create_api_test_nodes, mock_db_session
+):
     """Test successful retrieval of kubernetes nodes."""
+    mock_db_session.execute.return_value.all.return_value = [("node1", "derived-id")]
     # Setup mock response
     nodes = create_api_test_nodes(1)
     resources = {
@@ -154,6 +157,7 @@ async def test_get_kubernetes_nodes_success(mock_redis_client, mock_k8s_core_cli
     assert result[0]["ip_address"] == "192.168.1.100"
     assert result[0]["cpu_per_gpu"] == 3  # (8-2)/2 but capped at min(4, floor(cpu/gpu))
     assert result[0]["memory_gb_per_gpu"] == 10  # min(16, floor(26*0.8/2))
+    assert result[0]["server_id"] == "derived-id"
 
 
 @pytest.mark.asyncio
