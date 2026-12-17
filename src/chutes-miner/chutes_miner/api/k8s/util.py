@@ -73,15 +73,19 @@ def build_chute_job(
     )
     # cache-init settings by VM version. From 1.6.0 the cache cleaner creates the chute's
     # cache directory itself; before that the kubelet creates it, and the cache cleaner stays
-    # at the last version that supports that.
+    # at the last version that supports that. From 1.6.0 cache-init is given no GPUs (the VM
+    # requires it), and the cache cleaner no longer waits for the GPUs to go idle: the VM refuses
+    # a pod whose GPUs another chute still holds.
     if vm_version and semcomp(vm_version, "1.6.0") >= 0:
         cache_init_image = "parachutes/cache-cleaner:latest"
         cache_init_uid = 1000
         cache_dir_type = None
+        cache_init_gpus = "void"
     else:
         cache_init_image = "parachutes/cache-cleaner:0.2.1"
         cache_init_uid = 0
         cache_dir_type = "DirectoryOrCreate"
+        cache_init_gpus = ",".join(gpu_uuids)
     registry_ref = (
         "registry.chutes.ai"
         if use_direct_registry
@@ -279,7 +283,7 @@ def build_chute_job(
                                 ),
                                 V1EnvVar(
                                     name="NVIDIA_VISIBLE_DEVICES",
-                                    value=",".join(gpu_uuids),
+                                    value=cache_init_gpus,
                                 ),
                             ],
                             volume_mounts=[

@@ -178,3 +178,56 @@ def test_no_directory_is_created_without_a_plain_chute_id(tmp_path, monkeypatch,
 
     assert list((tmp_path / "cache").iterdir()) == []
     assert sorted(p.name for p in tmp_path.iterdir()) == ["cache"]
+
+
+@pytest.fixture
+def entry(tmp_path, monkeypatch):
+    """main() against a cache root, with the GPU wait and the cleanup recorded, as a given uid."""
+    monkeypatch.setenv("HF_HOME", str(tmp_path))
+    monkeypatch.setenv("CLEANUP_EXCLUDE", STARTING_CHUTE)
+    calls = []
+    monkeypatch.setattr(cache_cleanup, "wait_for_gpu_idle", lambda **kw: calls.append("wait"))
+    monkeypatch.setattr(cache_cleanup, "clean_old_cache", lambda **kw: calls.append("clean"))
+
+    def run(uid):
+        monkeypatch.setattr(cache_cleanup.os, "geteuid", lambda: uid)
+        cache_cleanup.main()
+        return calls
+
+    return run
+
+
+def test_as_root_the_kubelets_chute_directory_is_opened_and_the_gpus_are_waited_on(tmp_path, entry):
+    """A control node older than chutes-miner 0.8.1: the kubelet made the chute's directory as
+    root (0755) and the chute runs as uid 1000."""
+    chute = tmp_path / STARTING_CHUTE
+    chute.mkdir(mode=0o755)
+
+    calls = entry(0)
+
+    assert chute.stat().st_mode & 0o7777 == 0o777
+    assert (tmp_path / "hub").is_dir() and (tmp_path / "civitai").is_dir()
+    assert calls == ["wait", "clean"]
+
+
+def test_as_root_a_symlink_in_the_cache_is_not_followed(tmp_path, entry):
+    outside = tmp_path.parent / f"{tmp_path.name}-outside"
+    outside.write_text("x")
+    outside.chmod(0o600)
+    (tmp_path / "link").symlink_to(outside)
+
+    entry(0)
+
+    assert outside.stat().st_mode & 0o7777 == 0o600
+
+
+def test_as_the_chute_user_the_cache_is_not_opened_and_no_gpu_is_waited_on(tmp_path, entry):
+    other = tmp_path / OTHER_CHUTE
+    other.mkdir(mode=0o750)
+
+    calls = entry(1000)
+
+    assert (tmp_path / STARTING_CHUTE).stat().st_mode & 0o7777 == 0o2770
+    assert other.stat().st_mode & 0o7777 == 0o750
+    assert not (tmp_path / "hub").exists()
+    assert calls == ["clean"]

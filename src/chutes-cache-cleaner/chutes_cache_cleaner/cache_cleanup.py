@@ -235,14 +235,36 @@ def clean_old_cache(max_age_days=5, max_size_gb=100):
         clean_safetensors_dir(civitai_dir, max_age_days, max_size_gb)
 
 
-if __name__ == "__main__":
+def prepare_legacy_cache():
+    """What the cache cleaner did before 0.3.0, for a control node older than chutes-miner 0.8.1.
+
+    Only such a control node runs cache-init as root: it has the kubelet create the chute's
+    directory as root, open to the chute's uid only through this chmod, and gives cache-init the
+    chute's GPUs to wait on. Remove once every control node runs 0.8.1.
+    """
+    cache = Path(os.getenv("HF_HOME", "/cache"))
+    for name in ("hub", "civitai"):
+        (cache / name).mkdir(parents=True, exist_ok=True)
+    # chmod -R does not follow symlinks below the root it is given.
+    subprocess.run(["chmod", "-R", "777", str(cache)], check=True)
+
+
+def main():
+    legacy = os.geteuid() == 0
     # Not inside the try below: a chute cannot start without its cache directory.
+    if legacy:
+        prepare_legacy_cache()
     prepare_chute_dir()
     try:
-        wait_for_gpu_idle(timeout_seconds=180)  # 3 min, matches chute shutdown grace
+        if legacy:
+            wait_for_gpu_idle(timeout_seconds=180)  # 3 min, matches chute shutdown grace
         clean_old_cache(
             max_age_days=int(os.getenv("CACHE_MAX_AGE_DAYS", "5")),
             max_size_gb=int(os.getenv("CACHE_MAX_SIZE_GB", "500")),
         )
     except Exception as exc:
         print(f"Error cleaning up cache: {exc}")
+
+
+if __name__ == "__main__":
+    main()

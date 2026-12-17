@@ -162,6 +162,10 @@ def _cache_init(job):
     return container
 
 
+def _cache_init_env(job):
+    return {env.name: env.value for env in _cache_init(job).env}
+
+
 @pytest.mark.parametrize("vm_version", [None, "1.3.1", "1.5.0", "1.5.9.rc1"])
 def test_build_chute_job_cache_init_settings_before_vm_1_6_0(vm_version):
     job = _build_job("0.6.0", vm_version=vm_version)
@@ -170,6 +174,8 @@ def test_build_chute_job_cache_init_settings_before_vm_1_6_0(vm_version):
     assert _cache_init(job).security_context.run_as_user == 0
     assert _cache_init(job).security_context.run_as_group == 0
     assert _cache_volume(job).type == "DirectoryOrCreate"
+    # Before 1.6.0 cache-init waits for the pod's GPUs to go idle, so it is given them.
+    assert _cache_init_env(job)["NVIDIA_VISIBLE_DEVICES"] == "UUID-1"
 
 
 @pytest.mark.parametrize("vm_version", ["1.6.0", "1.6.0.rc1", "1.6.0-debug", "1.7.2"])
@@ -179,6 +185,8 @@ def test_build_chute_job_cache_init_settings_from_vm_1_6_0(vm_version):
     assert _cache_init(job).image == "parachutes/cache-cleaner:latest"
     assert _cache_init(job).security_context.run_as_user == 1000
     assert _cache_init(job).security_context.run_as_group == 1000
+    # The VM requires cache-init to name no GPUs, overriding anything its image sets.
+    assert _cache_init_env(job)["NVIDIA_VISIBLE_DEVICES"] == "void"
     # The kubelet is not asked to create the chute's directory; cache-init creates it.
     assert _cache_volume(job).type is None
     assert _cache_volume(job).path == "/var/snap/cache/chute-123"

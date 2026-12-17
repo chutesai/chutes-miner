@@ -694,13 +694,25 @@ class K8sOperator(abc.ABC):
         nodes = []
         try:
             node_list = self._get_nodes()
+            tracked = await self._tracked_server_ids()
             for node in node_list.items:
                 node_info = await self._extract_node_info(node)
+                # gepetto.py is the miner's own, mounted over the image's, and one written before
+                # 0.8.1 matches nodes to servers by this key. It is the ID the server is tracked
+                # under: a node's UID differs from a derived one, which would read as the server
+                # being gone. Remove once miners run the 0.8.1 gepetto.
+                node_info["server_id"] = tracked.get(node.metadata.name, node.metadata.uid)
                 nodes.append(node_info)
         except Exception as e:
             logger.error(f"Failed to get Kubernetes nodes: {e}")
             raise
         return nodes
+
+    async def _tracked_server_ids(self) -> Dict[str, str]:
+        """The ID each tracked server is stored under, by server (node) name."""
+        async with get_session() as session:
+            rows = (await session.execute(select(Server.name, Server.server_id))).all()
+        return {name: server_id for name, server_id in rows}
 
     @abc.abstractmethod
     def get_node(self, name: str, kubeconfig: Optional[str] = None, timeout_seconds=15) -> V1Node:

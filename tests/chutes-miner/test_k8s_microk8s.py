@@ -47,8 +47,9 @@ def multicluster_setup(
 
 # Tests for get_kubernetes_nodes
 @pytest.mark.asyncio
-async def test_get_kubernetes_nodes_success(mock_k8s_core_client):
+async def test_get_kubernetes_nodes_success(mock_k8s_core_client, mock_db_session):
     """Test successful retrieval of kubernetes nodes."""
+    mock_db_session.execute.return_value.all.return_value = []
     # Setup mock response
     node_list = MagicMock()
     node1 = MagicMock()
@@ -77,6 +78,36 @@ async def test_get_kubernetes_nodes_success(mock_k8s_core_client):
     assert result[0]["ip_address"] == "192.168.1.100"
     assert result[0]["cpu_per_gpu"] == 3  # (8-2)/2 but capped at min(4, floor(cpu/gpu))
     assert result[0]["memory_gb_per_gpu"] == 10  # min(16, floor(26*0.8/2))
+
+
+def _node(name: str, uid: str) -> MagicMock:
+    node = MagicMock()
+    node.metadata.name = name
+    node.metadata.uid = uid
+    node.metadata.labels = {"chutes/external-ip": "192.168.1.100", "nvidia.com/gpu.memory": "16384"}
+    node.status.phase = "Ready"
+    node.status.capacity = {"cpu": "8", "memory": "32Gi", "nvidia.com/gpu": "2"}
+    return node
+
+
+@pytest.mark.asyncio
+async def test_a_node_carries_the_id_its_server_is_tracked_under(
+    mock_k8s_core_client, mock_db_session
+):
+    """A gepetto.py from before 0.8.1 matches nodes to servers by node["server_id"]. A tracked
+    server's node carries its stored ID, which for a derived ID is not the node's UID; any other
+    node carries its UID, as before."""
+    node_list = MagicMock()
+    node_list.items = [_node("tracked", "tracked-uid"), _node("untracked", "untracked-uid")]
+    mock_k8s_core_client.list_node.return_value = node_list
+    mock_db_session.execute.return_value.all.return_value = [("tracked", "derived-id")]
+
+    nodes = await k8s.get_kubernetes_nodes()
+
+    assert {node["name"]: node["server_id"] for node in nodes} == {
+        "tracked": "derived-id",
+        "untracked": "untracked-uid",
+    }
 
 
 @pytest.mark.asyncio
