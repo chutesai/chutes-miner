@@ -560,6 +560,7 @@ class ResourceMonitor:
 
         async with watch.Watch().stream(func, **watch_kwargs) as stream:
             event_count = 0
+            stream_has_failure = False
             stream_start_time = asyncio.get_event_loop().time()
 
             async for event in stream:
@@ -567,13 +568,18 @@ class ResourceMonitor:
                     event_count += 1
                     event = WatchEvent.from_dict(event)
 
-                    # Update resource version from each event
-                    if hasattr(event.object, "metadata") and hasattr(
-                        event.object.metadata, "resource_version"
+                    handled = await self.handle_resource_event(event)
+                    if not handled:
+                        stream_has_failure = True
+
+                    # Advance resource_version only while every event so far succeeded so a
+                    # later event cannot jump past an undelivered update.
+                    if (
+                        not stream_has_failure
+                        and hasattr(event.object, "metadata")
+                        and hasattr(event.object.metadata, "resource_version")
                     ):
                         resource_version = event.object.metadata.resource_version
-
-                    await self.handle_resource_event(event)
 
                     # Log progress periodically
                     if event_count % 10 == 0:
@@ -644,7 +650,7 @@ class ResourceMonitor:
                 self._restart()
                 break
 
-    async def handle_resource_event(self, event: WatchEvent):
+    async def handle_resource_event(self, event: WatchEvent) -> bool:
         """Handle a resource change event"""
         try:
             # Special handling for all deletion events
@@ -672,9 +678,11 @@ class ResourceMonitor:
             logger.debug(
                 f"Sent {event.type} event for {event.obj_type}/{event.obj_name} in {event.obj_namespace or 'cluster-scoped'}"
             )
+            return True
 
         except Exception as e:
-            logger.error(f"Error handling {event.obj_type} event: {e}")
+            logger.error(f"Error handling {event.obj_type} event: {type(e).__name__}: {e}")
+            return False
 
     async def _check_resource_exists(self, event: WatchEvent) -> bool:
         """Check if a resource still exists in the cluster.
