@@ -269,3 +269,58 @@ async def test_register_cluster_error_handling(mock_sign, mock_aiohttp_session, 
     # Should raise an exception for 500 status
     with pytest.raises(Exception, match="Failed to send initial resources: 500"):
         await control_plane_client.register_cluster(resources)
+
+
+@pytest.mark.asyncio
+@patch("asyncio.sleep", new_callable=AsyncMock)
+@patch("chutes_agent.client.sign_request")
+async def test_send_resource_update_retries_transient_error_then_succeeds(
+    mock_sign, _mock_sleep, mock_aiohttp_session, control_plane_client
+):
+    """send_resource_update retries transient 5xx/timeout errors before succeeding."""
+    mock_sign.return_value = ({"Authorization": "Bearer token"}, '{"data": "payload"}')
+    event = WatchEvent(type=WatchEventType.ADDED, object=MagicMock())
+
+    ok_response = MagicMock()
+    ok_response.status = 200
+
+    fail_response = MagicMock()
+    fail_response.status = 503
+    fail_response.json = AsyncMock(side_effect=Exception("not json"))
+    fail_response.text = AsyncMock(return_value="Service Unavailable")
+
+    ctx_fail = AsyncMock()
+    ctx_fail.__aenter__.return_value = fail_response
+    ctx_fail.__aexit__.return_value = False
+
+    ctx_ok = AsyncMock()
+    ctx_ok.__aenter__.return_value = ok_response
+    ctx_ok.__aexit__.return_value = False
+
+    mock_aiohttp_session.session.patch = MagicMock(
+        side_effect=[TimeoutError("timed out"), ctx_fail, ctx_ok]
+    )
+
+    await control_plane_client.send_resource_update(event)
+
+    assert mock_aiohttp_session.session.patch.call_count == 3
+    assert mock_sign.call_count == 3
+
+
+@pytest.mark.asyncio
+@patch("asyncio.sleep", new_callable=AsyncMock)
+@patch("chutes_agent.client.sign_request")
+async def test_send_resource_update_raises_after_max_retries(
+    mock_sign, _mock_sleep, mock_aiohttp_session, control_plane_client
+):
+    """send_resource_update stops after 3 attempts on persistent 5xx errors."""
+    mock_sign.return_value = ({"Authorization": "Bearer token"}, '{"data": "payload"}')
+    mock_aiohttp_session.response.status = 502
+    mock_aiohttp_session.response.json = AsyncMock(side_effect=Exception("not json"))
+    mock_aiohttp_session.response.text = AsyncMock(return_value="Bad Gateway")
+    event = WatchEvent(type=WatchEventType.MODIFIED, object=MagicMock())
+
+    with pytest.raises(Exception, match="Failed to send resource update: 502"):
+        await control_plane_client.send_resource_update(event)
+
+    assert mock_aiohttp_session.session.patch.call_count == 3

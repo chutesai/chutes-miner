@@ -1,7 +1,9 @@
 # agent/client/api_client.py
+import asyncio
 from datetime import datetime, timezone
 import json
 import aiohttp
+from tenacity import AsyncRetrying, retry_if_exception_type, stop_after_attempt, wait_exponential
 from chutes_common.auth import sign_request
 from chutes_common.constants import CLUSTER_ENDPOINT, MONITORING_PURPOSE
 from chutes_common.k8s import WatchEvent, ClusterResources
@@ -16,6 +18,10 @@ from chutes_common.exceptions import (
 from loguru import logger
 from chutes_agent.config import settings
 from typing import Optional
+
+
+class _RetryableResourceUpdateError(Exception):
+    """Transient HTTP error from the control plane while sending a resource update."""
 
 
 class ControlPlaneClient:
@@ -137,22 +143,34 @@ class ControlPlaneClient:
         url = f"{self.base_url}{CLUSTER_ENDPOINT}/{self.cluster_name}/resources"
 
         # Serialize the Kubernetes object
-        request = ResourceUpdateRequest(event=event)
+        payload_json = ResourceUpdateRequest(event=event).model_dump_json()
 
-        headers, payload = sign_request(
-            request.model_dump_json(), purpose=MONITORING_PURPOSE, management=True
-        )
-        # Need to apply json header since passing in string instead of dict
-        headers["Content-Type"] = "application/json"
+        async for attempt in AsyncRetrying(
+            stop=stop_after_attempt(3),
+            wait=wait_exponential(multiplier=1, min=1, max=4),
+            retry=retry_if_exception_type(
+                (aiohttp.ClientError, asyncio.TimeoutError, TimeoutError, _RetryableResourceUpdateError)
+            ),
+            reraise=True,
+        ):
+            with attempt:
+                headers, payload = sign_request(
+                    payload_json, purpose=MONITORING_PURPOSE, management=True
+                )
+                # Need to apply json header since passing in string instead of dict
+                headers["Content-Type"] = "application/json"
 
-        async with self._session.patch(url, data=payload, headers=headers) as response:
-            if response.status != 200:
-                try:
-                    error_json = await response.json()
-                    error = json.dumps(error_json)
-                except Exception:
-                    error = await response.text()
-                raise Exception(f"Failed to send resource update: {response.status} - {error}")
+                async with self._session.patch(url, data=payload, headers=headers) as response:
+                    if response.status != 200:
+                        try:
+                            error_json = await response.json()
+                            error = json.dumps(error_json)
+                        except Exception:
+                            error = await response.text()
+                        message = f"Failed to send resource update: {response.status} - {error}"
+                        if response.status >= 500 or response.status == 429:
+                            raise _RetryableResourceUpdateError(message)
+                        raise Exception(message)
 
     async def send_heartbeat(self, state: ClusterState):
         """Send heartbeat to control plane"""

@@ -656,3 +656,67 @@ async def test_monitor_resource_actual_deletion_continues_on_exception(resource_
     resource_monitor.control_plane_client.send_resource_update.assert_called_once()
     sent_event = resource_monitor.control_plane_client.send_resource_update.call_args[0][0]
     assert sent_event.type == WatchEventType.DELETED
+
+
+@pytest.mark.asyncio
+async def test_process_watch_stream_only_advances_resource_version_on_success(resource_monitor):
+    """_process_watch_stream must not advance resource_version when handle_resource_event fails."""
+    resource_monitor.control_plane_client = AsyncMock()
+    ev_fail = {"type": "ADDED", "object": {"kind": "Pod", "metadata": {"name": "p1", "resourceVersion": "10"}}}
+    ev_ok = {"type": "ADDED", "object": {"kind": "Pod", "metadata": {"name": "p2", "resourceVersion": "11"}}}
+
+    async def fake_stream():
+        yield ev_fail
+        yield ev_ok
+
+    mock_stream_ctx = AsyncMock()
+    mock_stream_ctx.__aenter__.return_value = fake_stream()
+    mock_stream_ctx.__aexit__.return_value = False
+
+    parsed_fail = WatchEvent(
+        type=WatchEventType.ADDED,
+        object=MagicMock(kind="Pod", metadata=MagicMock(name="p1", resource_version="10")),
+    )
+    parsed_ok = WatchEvent(
+        type=WatchEventType.ADDED,
+        object=MagicMock(kind="Pod", metadata=MagicMock(name="p2", resource_version="11")),
+    )
+
+    with patch("chutes_agent.monitor.watch.Watch") as mock_watch_cls, patch(
+        "chutes_agent.monitor.WatchEvent.from_dict", side_effect=[parsed_fail, parsed_ok]
+    ):
+        mock_watch_cls.return_value.stream.return_value = mock_stream_ctx
+
+        # If an earlier event fails, a subsequent success must not jump rv past it.
+        resource_monitor.handle_resource_event = AsyncMock(side_effect=[False, True])
+        rv = await resource_monitor._process_watch_stream(AsyncMock(), "5")
+        assert rv == "5"
+
+        # When every event in the stream succeeds, rv advances to the last one.
+        mock_watch_cls.return_value.stream.return_value = mock_stream_ctx
+        mock_stream_ctx.__aenter__.return_value = fake_stream()
+        with patch("chutes_agent.monitor.WatchEvent.from_dict", side_effect=[parsed_fail, parsed_ok]):
+            resource_monitor.handle_resource_event = AsyncMock(side_effect=[True, True])
+            rv_advanced = await resource_monitor._process_watch_stream(AsyncMock(), "5")
+            assert rv_advanced == "11"
+
+
+async def _single(item):
+    yield item
+
+
+@pytest.mark.asyncio
+async def test_handle_resource_event_returns_false_and_logs_exception_type_on_empty_error(
+    resource_monitor,
+):
+    """Empty-message exceptions like TimeoutError log their type name and return False."""
+    resource_monitor.control_plane_client = AsyncMock()
+    resource_monitor.control_plane_client.send_resource_update.side_effect = asyncio.TimeoutError()
+    event = WatchEvent(type=WatchEventType.ADDED, object=MagicMock(kind="Pod"))
+
+    logged = []
+    with patch("chutes_agent.monitor.logger.error", side_effect=logged.append):
+        ok = await resource_monitor.handle_resource_event(event)
+
+    assert ok is False
+    assert any("TimeoutError" in msg for msg in logged)
